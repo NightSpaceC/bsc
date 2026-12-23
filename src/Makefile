@@ -26,7 +26,11 @@ checktool=$(if $(call pathsearch,$(1)),,$(error Tool $(1) could not be found))
 $(foreach tool,$(TOOLS),$(call checktool,$(tool)))
 
 # Check Haskell package dependencies
+ifeq ($(GHCENVFLAGS),)
 checkghcpkg=$(if $(shell ghc-pkg list --simple-output $(1)),,$(error GHC package $(1) not installed))
+else
+checkghcpkg=$(if $(shell ghc $(GHCENVFLAGS) -hide-all-packages -package $(1) -e 0 > /dev/null 2>&1 && echo ok),,$(error GHC package $(1) not installed))
+endif
 $(foreach pkg,$(GHC_PKGS),$(call checkghcpkg,$(pkg)))
 
 # Check all submodules are initialized
@@ -69,4 +73,3 @@ install clean full_clean:
 	$(MAKE)  -C bluetcl    PREFIX=$(PREFIX)  $@
 	$(MAKE)  -C bluesim    PREFIX=$(PREFIX)  $@
 	$(MAKE)  -C Verilator  PREFIX=$(PREFIX)  $@
-

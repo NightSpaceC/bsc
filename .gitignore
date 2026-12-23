@@ -8,6 +8,10 @@
 # Ignore the inst directory
 inst
 
+# Ignore the GHC package environment file(s) that "cabal install --lib
+# ... --package-env ." creates at the top of the repo (see INSTALL.md)
+.ghc.environment.*
+
 # And the build directory
 build
 

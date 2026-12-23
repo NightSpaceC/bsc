@@ -199,6 +199,7 @@ endif
 FVIA ?= -fasm
 GHCFLAGS = \
 	-hide-all-packages \
+	$(GHCENVFLAGS) \
 	$(FVIA) \
 	-Wall \
 	-fno-warn-orphans \

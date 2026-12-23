@@ -100,3 +100,21 @@ endif
 $(info Using tcl library flags: $(TCL_LIB_FLAGS))
 
 endif
+
+## --------------------
+## GHC package environment
+##
+## The Haskell libraries that BSC needs (see INSTALL.md) are installed
+## with "cabal install --lib ... --package-env .", which records them in
+## a package-environment file named .ghc.environment.<arch>-<ghc-version>
+## at the top of the repo. If such a file exists (or GHC_ENVIRONMENT
+## points at one), pass it to GHC with -package-env. Otherwise the
+## libraries were installed into a package database (e.g. globally) and
+## no extra flags are needed.
+
+GHC_ENVIRONMENT ?= $(firstword $(wildcard $(TOP)/.ghc.environment.*))
+ifneq ($(GHC_ENVIRONMENT),)
+  GHCENVFLAGS = -package-env $(GHC_ENVIRONMENT)
+else
+  GHCENVFLAGS =
+endif
