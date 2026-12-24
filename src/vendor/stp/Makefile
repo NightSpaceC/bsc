@@ -39,7 +39,7 @@ ifeq ($(STP_STUB),)
 else
 	$(MAKE) -C src_stub install
 endif
-	ln -fsn HaskellIfc include_hs
+	$(call LINKDIR,HaskellIfc,include_hs)
 	install -m 755 -d $(PREFIX)/lib/SAT
 	cp -a lib/$(STP_LIB_GLOB) $(PREFIX)/lib/SAT/
 

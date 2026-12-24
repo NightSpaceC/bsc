@@ -51,9 +51,9 @@ ifeq ($(YICES_STUB),)
 else
 	(cd stub ; make install)
 endif
-	ln -fsn $(YICES_INST)/include
-	ln -fsn $(YICES_INST)/lib
-	ln -fsn HaskellIfc include_hs
+	$(call LINKDIR,$(YICES_INST)/include,include)
+	$(call LINKDIR,$(YICES_INST)/lib,lib)
+	$(call LINKDIR,HaskellIfc,include_hs)
 
 .PHONY: clean
 clean:
@@ -65,6 +65,5 @@ endif
 
 .PHONY: full_clean
 full_clean: clean
-	rm -f include_hs
+	rm -rf include_hs include lib
 	rm -rf $(YICES_INST)
-	rm -f include lib

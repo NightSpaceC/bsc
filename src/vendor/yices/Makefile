@@ -31,8 +31,8 @@ all: install
 
 install:
 	$(MAKE) -C $(VERSION) install
-	ln -fsn $(VERSION)/lib
-	ln -fsn $(VERSION)/include_hs
+	$(call LINKDIR,$(VERSION)/lib,lib)
+	$(call LINKDIR,$(VERSION)/include_hs,include_hs)
 	install -m 755 -d $(PREFIX)/lib/SAT
 ifeq ($(OSTYPE), Darwin)
 	$(call install_soname,libyices.2.dylib)
@@ -54,4 +54,4 @@ clean:
 
 full_clean:
 	$(MAKE) -C $(VERSION) full_clean
-	rm -f include lib include_hs
+	rm -rf include lib include_hs

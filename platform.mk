@@ -34,6 +34,23 @@ $(error OSTYPE environment not recognized: $(OSTYPE))
 endif
 
 ## --------------------
+## Create a link (or, on Windows, a copy) to a directory
+##
+## MSYS2's ln -s copies by default (native symlinks additionally need
+## MSYS=winsymlinks:native and privileges), which makes ln-based
+## directory links non-idempotent: on the next install the destination
+## already exists as a real directory and ln fails. Under OSTYPE
+## Cygwin, LINKDIR makes an explicit, idempotent directory copy
+## instead; a copied include/lib tree works just as well for the GHC
+## and compiler/linker flags that consume it. Usage:
+##     $(call LINKDIR,<target>,<link name>)
+ifeq ($(OSTYPE), Cygwin)
+LINKDIR = rm -rf $(2) && cp -aT $(1) $(2)
+else
+LINKDIR = ln -fsn $(1) $(2)
+endif
+
+## --------------------
 ## Setup common C/C++ flags
 
 ifeq ($(MACHTYPE), $(findstring $(MACHTYPE), i386 i486 i586 i686))
