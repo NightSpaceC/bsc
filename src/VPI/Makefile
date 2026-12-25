@@ -40,6 +40,16 @@ ifeq ($(OSTYPE), Darwin)
 # will be looked up later when the library is linked
 LIBBDPI=libbdpi.dylib
 LDFLAGS = -dynamiclib -Wl,-install_name,@rpath/$(LIBBDPI),-undefined,dynamic_lookup
+else ifeq ($(OSTYPE), Cygwin)
+# PE targets (Windows): the linker (lld) does not accept the ELF-only
+# -soname, and a soname is meaningless for a DLL. Also, PE does not
+# allow a shared library to carry undefined symbols, so link the VPI
+# implementations statically from Icarus Verilog's libvpi (the
+# simulator provides them at load time on ELF).
+LIBBDPI=libbdpi.so
+LDFLAGS = -shared $(VPI_LIBFLAGS)
+# libvpi ships with the simulator (MSYS2: mingw-w64-*-iverilog)
+VPI_LIBFLAGS = -lvpi
 else
 LIBBDPI=libbdpi.so
 LDFLAGS = -shared -Wl,-soname,$(LIBBDPI)
