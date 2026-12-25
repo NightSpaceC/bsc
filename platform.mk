@@ -26,10 +26,10 @@ endif
 ## --------------------
 ## Setup OSTYPE
 
-OSTYPE = $(shell $(TOP)/platform.sh ostype)
+OSTYPE = $(shell env -u OSTYPE $(TOP)/platform.sh ostype)
 export OSTYPE
 
-ifneq ($(OSTYPE), $(findstring $(OSTYPE), Linux Darwin Freebsd))
+ifneq ($(OSTYPE), $(findstring $(OSTYPE), Linux Darwin Freebsd Cygwin))
 $(error OSTYPE environment not recognized: $(OSTYPE))
 endif
 

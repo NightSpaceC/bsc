@@ -3,7 +3,17 @@ WANT_TCL=yes
 
 include $(TOP)/platform.mk
 
+# The GHC used on Windows is a native binary and does not understand
+# MSYS paths; convert the repository root and the temp directory to
+# Windows form for it. The relative -i/-I/-L paths used elsewhere are
+# unaffected, and MSYS tools (mkdir, the scripts) accept Windows
+# paths too.
+ifeq ($(OSTYPE), Cygwin)
+TOP:=$(shell cygpath -m $(TOP))
+TMPDIR=$(shell cygpath -m /tmp)
+else
 TMPDIR=/tmp
+endif
 
 # -----
 # System tools

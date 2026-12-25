@@ -20,6 +20,20 @@ DYLD_LIBRARY_PATH=${DYLD_LIBRARY_PATH}:${BLUESPECDIR}/SAT
 export LD_LIBRARY_PATH
 export DYLD_LIBRARY_PATH
 
+# On Windows the native loader ignores LD_LIBRARY_PATH; it searches
+# PATH instead. Put the SAT DLLs (stp, yices and their deps, installed
+# to lib/SAT) on it. No effect on POSIX.
+#
+# Ask platform.sh for the platform, so the test here matches the one
+# used for the build. It lives at the top of the source tree, two
+# levels up from the wrapper.
+if [ "$("$(cd "${BINDIR}"/../..; echo "${PWD}")"/platform.sh ostype)" == Cygwin ] ; then
+    export PATH=${BLUESPECDIR}/SAT:${PATH}
+    EXEC=(/usr/bin/env)
+else
+    EXEC=()
+fi
+
 # Determine the actual executable to run
 BLUESPECEXEC=${BINDIR}/core/${SCRIPTNAME}
 
@@ -28,4 +42,4 @@ if [ ! -x "$BLUESPECEXEC" ] ; then
     exit 1;
 fi
 
-exec $BLUESPECEXEC "$@"
+exec "${EXEC[@]}" $BLUESPECEXEC "$@"

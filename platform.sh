@@ -104,10 +104,37 @@ fi
 TCL_SUFFIX=${TCL_VERSION}
 TCL_ALT_SUFFIX=$(echo ${TCL_SUFFIX} | sed 's/\.//')
 
+## MSYS2's mingw Tcl packages install headers and import libraries
+## into the toolchain's default include/lib dirs (e.g. /clang64/...),
+## which pkg-config reports without -I/-L - but GHC's bundled clang
+## does not search those. Cygwin callers therefore need the directory
+## itself, in Windows form, as an explicit flag.
+##
+## Cygwin pkg-config directory lookup: the value of <var> from the
+## first pc name in the list that provides one, converted via
+## cygpath -m. Prints nothing (exit 1) if no pc matches.
+cyg_pc_var() {
+    _var=$1; shift
+    for _pc in "$@" ; do
+        _v=$(${PKG_CONFIG} --silence-errors --variable=${_var} ${_pc})
+        if [ -n "${_v}" ] ; then
+            cygpath -m ${_v}
+            return 0
+        fi
+    done
+    return 1
+}
+
 if [ "$1" = "tclinc" ] ; then
     # Avoid Homebrew's install of Tcl on Mac
     if [ ${OSTYPE} = "Darwin" ] ; then
 	# no flags needed
+	exit 0
+    fi
+
+    if [ ${OSTYPE} = "Cygwin" ] ; then
+	INC=$(cyg_pc_var includedir tcl${TCL_SUFFIX} tcl${TCL_ALT_SUFFIX} tcl) || exit 1
+	echo "-I${INC}"
 	exit 0
     fi
 
@@ -148,6 +175,14 @@ if [ "$1" = "tcllibs" ] ; then
     # Avoid Homebrew's install of Tcl on Mac
     if [ ${OSTYPE} = "Darwin" ] ; then
 	echo -ltcl${TCL_SUFFIX}
+	exit 0
+    fi
+
+    # The dotless suffix (86) is also the library name suffix there,
+    # which is why it is tried first.
+    if [ ${OSTYPE} = "Cygwin" ] ; then
+	LIBDIR=$(cyg_pc_var libdir tcl${TCL_ALT_SUFFIX} tcl${TCL_SUFFIX} tcl) || exit 1
+	echo "-L${LIBDIR} -ltcl${TCL_ALT_SUFFIX} -ltclstub${TCL_ALT_SUFFIX}"
 	exit 0
     fi
 
