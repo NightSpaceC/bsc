@@ -269,10 +269,15 @@ query :: Context -> Expr -> IO Result
 query c e = toResult <$>
     withForeignPtr (sContext c) (\cptr -> vc_query cptr (unExpr e))
 
-queryWithTimeout :: Context -> Expr -> Int -> IO Result
-queryWithTimeout c e msecs = toResult <$>
+-- | Check the validity of 'e' under a budget. The query is abandoned
+-- (returning 'Error', with the reason available through 'getReasonUnknown'
+-- semantics at the C layer) when either the SAT-solver conflict budget or
+-- the wall-clock time budget (in seconds) runs out; pass -1 for either to
+-- make it unlimited.
+queryWithTimeout :: Context -> Expr -> Int -> Int -> IO Result
+queryWithTimeout c e maxConflicts maxSeconds = toResult <$>
     withForeignPtr (sContext c)
-        (\cptr -> vc_query_with_timeout cptr (unExpr e) (fromIntegral msecs))
+        (\cptr -> vc_query_with_timeout cptr (unExpr e) (fromIntegral maxConflicts) (fromIntegral maxSeconds))
 
 -- | Determine whether an expression is True or False ?
 --

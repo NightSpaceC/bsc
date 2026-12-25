@@ -224,7 +224,7 @@ extern "C" {
 
   // The C-language doesn't allow default arguments, so to get it compiling, I've split
   // it into two functions.
-  int vc_query_with_timeout(VC vc, Expr e, int timeout_ms);
+  int vc_query_with_timeout(VC vc, Expr e, int timeout_max_conflicts, int timeout_max_time);
   int vc_query(VC vc, Expr e);
 
 

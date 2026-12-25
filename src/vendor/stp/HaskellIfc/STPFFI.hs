@@ -187,7 +187,7 @@ foreign import ccall unsafe "stp_c_interface.h"
     vc_query :: Ptr SContext -> Ptr SExpr -> IO CInt
 
 foreign import ccall unsafe "stp_c_interface.h"
-    vc_query_with_timeout :: Ptr SContext -> Ptr SExpr -> CInt -> IO CInt
+    vc_query_with_timeout :: Ptr SContext -> Ptr SExpr -> CInt -> CInt -> IO CInt
 
 foreign import ccall unsafe "stp_c_interface.h"
     vc_isBool :: Ptr SExpr -> IO CInt

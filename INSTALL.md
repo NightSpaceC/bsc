@@ -71,7 +71,7 @@ To build a complete release of BSC, you will need:
 The following dependencies are optional, though recommended:
  - To build the Yices SMT solver: a C/C++ toolchain, `autoconf` and
    the `gperf` perfect hashing library.
- - To build the STP SMT solver: a C/C++ toolchain, Perl, and the
+ - To build the STP SMT solver: a C/C++ toolchain, `cmake`, and the
    `flex` and `bison` parser generator tools.
  - To build the Bluespec Tcl shell (`bluetcl`): Tcl development
    libraries (version 9.0, 8.6, or 8.5).
@@ -100,6 +100,7 @@ sudo apt-get install \
    libgmp-dev \
    pkg-config \
    autoconf \
+   cmake \
    gperf \
    flex \
    bison \
@@ -163,6 +164,9 @@ sudo dnf install \
    dejagnu \
    tcl-devel \
    gmp-devel \
+   cmake \
+   flex \
+   bison \
    gperf \
    latex \
    texlive-boxedminipage \
@@ -244,6 +248,9 @@ required and optional dependencies:
 brew update
 brew install \
    autoconf \
+   bison \
+   cmake \
+   flex \
    gmp \
    gperf \
    icarus-verilog \
@@ -329,13 +336,14 @@ Bluetcl.
 [Yices SMT Solver]: https://github.com/SRI-CSL/yices2
 
 Building the BSC tools will also recurse into a directory for the STP
-SMT solver. This is currently an old snapshot of the STP source code,
-including the code for various libraries that it uses. In the future,
-this may be replaced with a submodule instantiation of the repository
-for the [STP SMT solver]. When that happens, additional requirements
-from that repository will be added.
+SMT solver, cloned as a submodule of this repository from the
+[STP SMT solver] repository. It is built with CMake; ABC (a dependency
+of STP) is fetched and built by CMake itself, pinned to a fixed
+revision. So building STP adds `cmake` to the list of required tools
+(see "Dependencies" below), and requires network access the first time
+it fetches its dependencies.
 
-[STP SMT solver]: https://github.com/stp/stp
+[STP SMT solver]: https://github.com/NightSpaceC/stp
 
 Both the Yices and STP solvers are optional to build, although
 recommended. To skip these builds, see "Optionally avoiding the

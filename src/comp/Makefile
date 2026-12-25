@@ -58,10 +58,16 @@ BUILDDIR=$(TOP)/build/comp
 # Parsec
 PARSEC_HS = ../Parsec
 
-# STP
+# STP. On Windows STP's CMake renames the outputs (stpwin/stp2win, see
+# src/lib/CMakeLists.txt), so the 2.x compat library the FFI speaks to
+# is libstp2win.dll.a and the import library is picked up as -lstp2win.
 STP_HS = ../vendor/stp/include_hs
 STP_INC_FLAGS = -I../vendor/stp/include
-STP_LIB_FLAGS = -L../vendor/stp/lib -lstp
+ifeq ($(OSTYPE), Cygwin)
+STP_LIB_FLAGS = -L../vendor/stp/lib -lstp2win
+else
+STP_LIB_FLAGS = -L../vendor/stp/lib -lstp2
+endif
 
 # Yices
 YICES_HS = ../vendor/yices/include_hs

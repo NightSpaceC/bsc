@@ -13,3 +13,11 @@ build
 
 .vagrant/
 vagrant-out/
+
+# Ignore the build products of the vendored STP
+src/vendor/stp/build
+src/vendor/stp/deps
+src/vendor/stp/stp-inst
+src/vendor/stp/lib
+src/vendor/stp/include
+src/vendor/stp/include_hs

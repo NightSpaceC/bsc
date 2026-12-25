@@ -9,14 +9,16 @@ CP ?= cp
 LIB_DIR=../lib
 INC_DIR=../include
 
+# BSC links -lstp2 in both modes (see ../Makefile), so the stub installs
+# a libstp2 carrying the 2.x API's soname conventions.
 ifeq ($(OSTYPE), Darwin)
-SNAME = libstp.dylib
+SNAME = libstp2.dylib
 LDFLAGS = -dynamiclib -Wl,-install_name,$(SNAME)
 LINKCMD = :
 else
-SNAME = libstp.so.1
+SNAME = libstp2.so.1
 LDFLAGS = -shared -Wl,-soname,$(SNAME)
-LINKCMD = ln -fsn $(SNAME) $(LIB_DIR)/libstp.so
+LINKCMD = ln -fsn $(SNAME) $(LIB_DIR)/libstp2.so
 endif
 
 .PHONY: all
