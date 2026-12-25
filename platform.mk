@@ -45,7 +45,11 @@ endif
 ## and compiler/linker flags that consume it. Usage:
 ##     $(call LINKDIR,<target>,<link name>)
 ifeq ($(OSTYPE), Cygwin)
-LINKDIR = rm -rf $(2) && cp -aT $(1) $(2)
+# cp -aT would preserve the source's timestamps, and GHC then sees a
+# freshly copied source as older than objects compiled from an earlier
+# (stale) copy of the same tree -- skipping the recompile entirely.
+# Copy without -a so the new copy gets a fresh mtime.
+LINKDIR = rm -rf $(2) && cp -RT $(1) $(2)
 else
 LINKDIR = ln -fsn $(1) $(2)
 endif
