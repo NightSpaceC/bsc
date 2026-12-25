@@ -5,6 +5,9 @@
 
 #include <pthread.h>
 #include <signal.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "mem_alloc.h"
 #include "kernel.h"
@@ -101,6 +104,16 @@ static void remove_abort_watcher(tSimStateHdl simHdl)
   }
 }
 
+#ifdef _WIN32
+/* Windows console control handler: the counterpart of the SIGINT /
+ * SIGPIPE handlers above. */
+static BOOL WINAPI console_ctrl_handler(DWORD /* type */)
+{
+  abort_handler(0);
+  return TRUE;
+}
+#endif
+
 /*
  * Simulation thread which handles the actual simulation event queue
  * operations.  It communicates with the rest of the API through
@@ -113,6 +126,11 @@ static void* sim_thread(void* ptr)
   if ((simHdl == NULL) || (simHdl->queue == NULL))
     return NULL;
 
+#ifdef _WIN32
+  /* install the console control handler to shut down simulation
+     (Ctrl-C, Ctrl-Break, console close) */
+  SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
+#else
   /* install signal handlers to shut down simulation */
   struct sigaction sa;
   sa.sa_flags = 0;
@@ -122,6 +140,7 @@ static void* sim_thread(void* ptr)
   sigaction(SIGINT, &sa, NULL);
   /* SIGPIPE (usually stdout piped to a program that exits, eg /usr/bin/head) */
   sigaction(SIGPIPE, &sa, NULL);
+#endif
 
   /* add this sim to the signal watch list */
   add_abort_watcher(simHdl);
@@ -144,6 +163,7 @@ static void* sim_thread(void* ptr)
   remove_abort_watcher(simHdl);
 
   pthread_exit(NULL);
+  return NULL; /* not reached, but pthread_exit is not noreturn on Windows */
 }
 
 /*
