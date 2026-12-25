@@ -16,10 +16,11 @@ module YicesFFI (
     -- YErrorReport,
 
     -- * Version numbers
-    yices_version,
-    yices_build_arch,
-    yices_build_mode,
-    yices_build_date,
+
+    yices_get_version,
+    yices_get_build_arch,
+    yices_get_build_mode,
+    yices_get_build_date,
 
     -- yices_has_mcsat,
     -- yices_is_thread_safe,
@@ -446,18 +447,21 @@ type YErrorCode = CInt
 ------------------------------------------------------------------------
 -- Version numbers
 
--- versions are (const char *),  not a C function call
-foreign import ccall "yices.h &yices_version"
-    yices_version ::  Ptr CString
+-- The version strings are also exposed as data symbols in the API,
+-- but importing data across a DLL boundary requires the mingw
+-- runtime's pseudo-relocations, which fail under high-entropy ASLR --
+-- so use the function-valued accessors instead.
+foreign import ccall unsafe "yices.h yices_get_version"
+    yices_get_version :: IO CString
 
-foreign import ccall unsafe "yices.h &yices_build_arch"
-    yices_build_arch :: Ptr CString
+foreign import ccall unsafe "yices.h yices_get_build_arch"
+    yices_get_build_arch :: IO CString
 
-foreign import ccall unsafe "yices.h &yices_build_mode"
-    yices_build_mode :: Ptr CString
+foreign import ccall unsafe "yices.h yices_get_build_mode"
+    yices_get_build_mode :: IO CString
 
-foreign import ccall unsafe "yices.h &yices_build_date"
-    yices_build_date :: Ptr CString
+foreign import ccall unsafe "yices.h yices_get_build_date"
+    yices_get_build_date :: IO CString
 
 ------------------------------------------------------------------------
 -- Global initialization and cleanup

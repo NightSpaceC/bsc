@@ -211,16 +211,16 @@ data Status
 -- Version numbers
 
 version :: IO String
-version = peek yices_version >>= peekCString
+version = yices_get_version >>= peekCString
 
 buildArch :: IO String
-buildArch = peek  yices_build_arch >>= peekCString
+buildArch = yices_get_build_arch >>= peekCString
 
 buildMode :: IO String
-buildMode = peek yices_build_arch >>= peekCString
+buildMode = yices_get_build_mode >>= peekCString
 
 buildDate :: IO String
-buildDate = peek yices_build_arch >>= peekCString
+buildDate = yices_get_build_date >>= peekCString
 
 -- Throw an error if the version is a stub
 checkVersion :: IO (String)
