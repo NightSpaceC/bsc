@@ -1,3 +1,4 @@
-[submodule "src/vendor/yices/v2.6/yices2"]
-	path = src/vendor/yices/v2.6/yices2
-	url = https://github.com/SRI-CSL/yices2
+[submodule "src/vendor/yices/v2.8/yices2"]
+	path = src/vendor/yices/v2.8/yices2
+	url = https://github.com/NightSpaceC/yices2.git
+	branch = master

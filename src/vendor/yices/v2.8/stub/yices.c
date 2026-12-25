@@ -12,7 +12,7 @@ void yices_exit(void) { }
 
 void yices_reset(void) { }
 
-error_code_t yices_error_code(void) { return NO_ERROR; }
+error_code_t yices_error_code(void) { return YICES_NO_ERROR; }
 
 error_report_t *yices_error_report(void) { return 0; }
 
@@ -258,7 +258,7 @@ context_t *yices_new_context(const ctx_config_t *config) { return 0; }
 
 void yices_free_context(context_t *ctx) { }
 
-smt_status_t yices_context_status(context_t *ctx) { return STATUS_IDLE; }
+smt_status_t yices_context_status(context_t *ctx) { return YICES_STATUS_IDLE; }
 
 void yices_reset_context(context_t *ctx) { }
 
@@ -273,7 +273,7 @@ int32_t yices_assert_formula(context_t *ctx, term_t t) { return 0; }
 
 int32_t yices_assert_formulas(context_t *ctx, uint32_t n, const term_t t[]) { return 0; }
 
-smt_status_t yices_check_context(context_t *ctx, const param_t *params) { return STATUS_IDLE; }
+smt_status_t yices_check_context(context_t *ctx, const param_t *params) { return YICES_STATUS_IDLE; }
 
 int32_t yices_assert_blocking_clause(context_t *ctx) { return 0; }
 

@@ -326,7 +326,7 @@ this repository. Building the BSC tools will recurse into this
 directory and build the Yices library for linking into BSC and
 Bluetcl.
 
-[Yices SMT Solver]: https://github.com/SRI-CSL/yices2
+[Yices SMT Solver]: https://github.com/NightSpaceC/yices2
 
 Building the BSC tools will also recurse into a directory for the STP
 SMT solver. This is currently an old snapshot of the STP source code,
