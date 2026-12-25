@@ -9,6 +9,7 @@ apt-get install -y \
   autoconf \
   bison \
   build-essential \
+  cmake \
   flex \
   git \
   gperf \

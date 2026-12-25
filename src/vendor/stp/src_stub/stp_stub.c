@@ -154,7 +154,7 @@ Expr vc_simplify(VC vc, Expr e) {
   return 0;
 }
 
-int vc_query_with_timeout(VC vc, Expr e, int timeout_ms) {
+int vc_query_with_timeout(VC vc, Expr e, int timeout_max_conflicts, int timeout_max_time) {
   return 0;
 }
 
