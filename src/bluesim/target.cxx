@@ -7,7 +7,9 @@
 FileTarget::FileTarget(FILE* file_ptr)
   : out(file_ptr)
 {
-  setlinebuf(file_ptr);
+  // setvbuf with _IOLBF is the portable equivalent of setlinebuf,
+  // which is POSIX-only and missing on Windows.
+  setvbuf(file_ptr, NULL, _IOLBF, 0);
 }
 
 FileTarget::~FileTarget()
