@@ -3,7 +3,7 @@
 # version2
 
 TEST_OSTYPE ?= $(shell $(CONFDIR)/../platform.sh ostype)
-ifneq ($(TEST_OSTYPE), $(findstring $(TEST_OSTYPE), Linux Darwin))
+ifneq ($(TEST_OSTYPE), $(findstring $(TEST_OSTYPE), Linux Darwin Cygwin))
   $(error TEST_OSTYPE environment not recognized: $(TEST_OSTYPE))
 endif
 
