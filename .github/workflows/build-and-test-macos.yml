@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           cabal update
-          cabal v1-install old-time regex-compat split strict-concurrency syb
+          cabal install --lib old-time regex-compat split strict-concurrency syb --package-env .
       # Restore previous ccache cache of compiled object files. Use a SHA
       # in the key so that a new cache file is generated after every build,
       # and have the restore-key use the most recent.
@@ -144,7 +144,7 @@ jobs:
     name: "Test ${{ inputs.os }} ghc-${{ inputs.ghc_version }}"
     runs-on: ${{ inputs.os }}
     timeout-minutes: ${{ inputs.timeout_override && 360 || 240 }}
-    needs: build-macos
+    needs: build-macOS
     steps:
       - uses: actions/checkout@v6
 
@@ -224,7 +224,7 @@ jobs:
     name: "Test Toooba ${{ inputs.os }} ghc-${{ inputs.ghc_version }}"
     runs-on: ${{ inputs.os }}
     timeout-minutes: ${{ inputs.timeout_override && 360 || 60 }}
-    needs: build-macos
+    needs: build-macOS
     steps:
       - uses: actions/checkout@v6
 
@@ -308,7 +308,7 @@ jobs:
     name: "Test bsc-contrib ${{ inputs.os }} ghc-${{ inputs.ghc_version }}"
     runs-on: ${{ inputs.os }}
     timeout-minutes: ${{ inputs.timeout_override && 360 || 30 }}
-    needs: build-macos
+    needs: build-macOS
     steps:
       - uses: actions/checkout@v6
 
@@ -388,7 +388,7 @@ jobs:
     name: "Test bdw ${{ inputs.os }} ghc-${{ inputs.ghc_version }}"
     runs-on: ${{ inputs.os }}
     timeout-minutes: ${{ inputs.timeout_override && 360 || 30 }}
-    needs: build-macos
+    needs: build-macOS
     steps:
       - uses: actions/checkout@v6
 

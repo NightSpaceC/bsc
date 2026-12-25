@@ -114,16 +114,15 @@ sudo apt-get install \
 curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh
 ghcup install ghc 9.6.7
 cabal update
-cabal v1-install regex-compat syb old-time split strict-concurrency
 ```
 
-Those final four commands install the recommended GHC compiler version
-and libraries. If you would prefer to install GHC via the system's
-package manager, which may install an older version, you can
-substitute the following command.  Note well that the version of `ghc`
-tested for building the Bluespec toolchain is the version specified in
-the `ghcup install ghc` command above.  If your system packages an
-older `ghc` (check with `ghc --version`), it might not work.
+Those final three commands install the recommended GHC compiler
+version.  If you would prefer to install GHC via the system's package
+manager, which may install an older version, you can substitute the
+following command.  Note well that the version of `ghc` tested for
+building the Bluespec toolchain is the version specified in the
+`ghcup install ghc` command above.  If your system packages an older
+`ghc` (check with `ghc --version`), it might not work.
 
 ```bash
 sudo apt-get install \
@@ -179,16 +178,15 @@ sudo dnf install \
 curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh
 ghcup install ghc 9.6.7
 cabal update
-cabal v1-install regex-compat syb old-time split strict-concurrency
 ```
 
-Those final four commands install the recommended GHC compiler version
-and libraries. If you would prefer to install GHC via the system's
-package manager, which may install an older version, you can
-substitute the following command.  Note well that the version of `ghc`
-tested for building the Bluespec toolchain is the version specified in
-the `ghcup install ghc` command above.  If your system packages an
-older `ghc` (check with `ghc --version`), it might not work.
+Those final three commands install the recommended GHC compiler
+version.  If you would prefer to install GHC via the system's package
+manager, which may install an older version, you can substitute the
+following command.  Note well that the version of `ghc` tested for
+building the Bluespec toolchain is the version specified in the
+`ghcup install ghc` command above.  If your system packages an older
+`ghc` (check with `ghc --version`), it might not work.
 
 ```bash
 sudo dnf install \
@@ -263,11 +261,10 @@ brew install \
 curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh
 ghcup install ghc 9.6.7
 cabal update
-cabal v1-install regex-compat syb old-time split strict-concurrency
 ```
 
-Those final four commands install the recommended GHC compiler version
-and libraries.
+Those final three commands install the recommended GHC compiler
+version.
 
 ### GHC Haskell compiler
 
@@ -299,29 +296,25 @@ then you may need to install libraries through the package manager as
 well (as shown in the above summaries) or you may need to install `cabal`
 through the package manager.
 
-The BSC build currently assumes that libraries have been installed
-globally with GHC.  This is why we have shown the `cabal` command
-using the legacy `v1-install` subcommand, which install globally:
+The `cabal install --lib` command shown below uses Cabal's current
+(v2) library-install mechanism.  Run it from the top of the BSC source
+repository: the `--package-env .` flag records the libraries in a
+package-environment file, named `.ghc.environment.<arch>-<ghc-version>`,
+in the current directory.  The BSC build detects this file and passes
+it to GHC, so no further configuration is needed.  This has the
+advantage of not installing the libraries into the GHC installation:
+it works whether GHC is installed globally (e.g. via GHCup) or via a
+package manager, without disturbing the global setup.
 
 ```bash
-cabal update
-cabal v1-install regex-compat syb old-time split strict-concurrency
+cabal install --lib regex-compat syb old-time split strict-concurrency --package-env .
 ```
 
-Cabal's newer `v2-install` has the advantage of not installing the
-libraries into the GHC installation.  This is useful if the GHC
-installation is globally installed and you want to build BSC without
-disturbing the global setup; or if GHC is installed via a package
-manager and you don't want to mix cabal-installed files with package
-manager-installed files.  Using `v2-install` is possible, but requires
-passing an additional flag to GHC, which can be done by defining `GHC`
-in the environment when calling `make` in the later steps.  For
-example (cabal 3.x only):
-
-```bash
-cabal v2-install --package-env=default regex-compat syb old-time split strict-concurrency
-make GHC="ghc -package-env default"
-```
+If you prefer to install the libraries globally, into a package
+database visible to `ghc-pkg` (for example with the legacy
+`cabal v1-install`, or the OS package manager as shown in the above
+summaries), that also works: the BSC build will use whatever GHC can
+see.
 
 To build a version of BSC that supports profiling, be aware that
 profiling versions of the libraries need to be installed.

@@ -50,6 +50,25 @@ aunset () {
 
 # ===========================================================================
 
+# If the Haskell libraries are installed via a package environment file
+# ("cabal install --lib ... --package-env .", see INSTALL.md), ghc-pkg
+# does not know about them. The environment file lists the package
+# databases to search; feed those (plus the global database) to ghc-pkg
+# via GHC_PACKAGE_PATH.
+if [[ -z "${GHC_PACKAGE_PATH:-}" ]]; then
+    ENVFILE=${GHC_ENVIRONMENT:-}
+    if [[ -z "${ENVFILE}" ]]; then
+        TOPDIR=$(cd "$(dirname "$0")/../.." && pwd)
+        ENVFILE=$(ls "${TOPDIR}"/.ghc.environment.* 2>/dev/null | head -1)
+    fi
+    if [[ -n "${ENVFILE}" && -f "${ENVFILE}" ]]; then
+        DBS=$(awk '/^package-db /{print $2}' "${ENVFILE}" | tr '
+' ':')
+        GLOBAL=$(ghc --print-global-package-db)
+        export GHC_PACKAGE_PATH="${DBS}${GLOBAL}"
+    fi
+fi
+
 ainit arr_id
 ainit arr_ver
 ainit arr_lic
