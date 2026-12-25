@@ -13,8 +13,12 @@ CCFLAGS	=  -c -Wall -fPIC
 USERCCFLAGS ?=
 
 LIBNAME = libyices
+# Match the vendored Yices version, so that the stub and the real
+# library produce identically-named soname chains (the real libyices
+# from v2.8 has soname libyices.so.2.8, the stub's full name is
+# libyices.so.2.8.stub behind the same libyices.so.2 symlinks).
 MAJOR = 2
-MINOR = 6
+MINOR = 8
 VER = $(MAJOR).$(MINOR)
 SUBVER = stub
 
@@ -77,6 +81,7 @@ $(LIBNAME).a:	$(OBJECTS)
 
 install: all
 	mkdir -p $(YICES_INST)/lib
+	rm -f $(YICES_INST)/lib/libyices.*
 	$(CP) $(FULLNAME) $(SNAME) $(LIBNAME).so  $(YICES_INST)/lib/
 	mkdir -p $(YICES_INST)/include
 	$(CP) $(HEADERS) $(YICES_INST)/include/

@@ -67,7 +67,7 @@ checkSATFlags eh f =
                bsError eh [(cmdPosition,
                             WSATNotAvailable flag_str lib_str Nothing)]
   in  case (satBackend f) of
-        SAT_Yices -> checkFn "-sat-yices" "libyices.so.2" hasYices
+        SAT_Yices -> checkFn "-sat-yices" "libyices.so.2.8" hasYices
         SAT_STP -> checkFn "-sat-stp" "libstp.so" hasSTP
 
 -- -------------------------
