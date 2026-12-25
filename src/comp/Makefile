@@ -132,7 +132,6 @@ PACKAGES = \
 	containers \
 	array \
 	mtl \
-	unix \
 	regex-compat \
 	bytestring \
 	directory \
@@ -147,6 +146,16 @@ PACKAGES = \
 	text \
 	deepseq \
 	strict-concurrency \
+
+# GHC's Windows distribution ships Win32 instead of the unix package.
+# Everything that comp uses from unix is guarded at the call sites
+# (see the mingw32_HOSTOS #ifdefs); the dynamic-linker usage is
+# replaced by System.Win32.DLL.
+ifeq ($(OSTYPE), Cygwin)
+PACKAGES += Win32
+else
+PACKAGES += unix
+endif
 
 # GHC can compile either a single file (use GHCCOMPILEFLAGS) or
 # in make mode where it follows dependencies (use GHCMAKEFLAGS).
@@ -178,7 +187,7 @@ GHCRTSFLAGS ?= +RTS -M$(GHCMAXHEAP) -A128m -RTS
 
 # flags for the haskell compile
 GHCINCLUDES =  \
-	-iGHC/posix -iLibs \
+	-iLibs \
 	-i$(PARSEC_HS) \
 	-i$(STP_HS) \
 	-i$(YICES_HS) \
@@ -248,7 +257,6 @@ SOURCES_WO_EXTRA_BUILDVERSION = \
 	*.hs *.lhs \
 	Parser/*.hs Parser/BSV/*.lhs Parser/Classic/*.hs \
 	Libs/*.hs \
-	GHC/posix/*.hs \
 	$(PARSEC_HS)/*.hs \
 	$(STP_HS)/*.hs \
 	$(YICES_HS)/*.hs \

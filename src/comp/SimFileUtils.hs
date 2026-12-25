@@ -13,8 +13,12 @@ import Version(bscVersionStr)
 import FileNameUtil
 import ErrorUtil(internalError)
 
-import System.Posix.Files
-import System.Posix.Types(EpochTime)
+-- System.Posix.Files (unix package) is unavailable on Windows; the
+-- two file queries used here exist in System.Directory on every
+-- platform. Modification times are compared as plain integers
+-- (seconds); nothing depends on them being POSIX EpochTime values.
+import System.Directory(doesFileExist, getModificationTime)
+import Data.Time.Clock.POSIX(utcTimeToPOSIXSeconds)
 import System.IO(openFile, hGetContents, hClose, IOMode(..))
 import Control.Monad(filterM)
 import Control.Exception(bracketOnError)
@@ -23,12 +27,12 @@ import qualified Data.Map as M
 
 -- import Debug.Trace(traceM)
 
-getModTime :: FilePath -> IO (Maybe EpochTime)
+getModTime :: FilePath -> IO (Maybe Int)
 getModTime f =
-    do ok <- fileExist f
+    do ok <- doesFileExist f
        if ok
-        then do s <- getFileStatus f
-                return $ Just (modificationTime s)
+        then do t <- getModificationTime f
+                return $ Just (floor (utcTimeToPOSIXSeconds t) :: Int)
         else return Nothing
 
 codeGenOptionDescr :: Flags -> Bool -> String
@@ -39,7 +43,7 @@ codeGenOptionDescr flags is_top =
 
 readCodeGenOptionDescr :: FilePath -> IO (Maybe String)
 readCodeGenOptionDescr f =
-    do ok <- fileExist f
+    do ok <- doesFileExist f
        if ok
         then do bracketOnError (openFile f ReadMode)
                                (\hdl -> do hClose hdl

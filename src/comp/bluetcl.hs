@@ -27,7 +27,9 @@ import Data.Ord(comparing)
 import System.IO.Unsafe(unsafePerformIO)
 import System.Environment(getEnv)
 import System.Mem(performGC)
+#ifndef mingw32_HOST_OS
 import System.Posix.Signals
+#endif
 import Text.Regex
 import Data.Generics (listify)
 import qualified Data.Map as M
@@ -114,7 +116,9 @@ blueshell_Init interp =
              -- setup a Ctrl-C handler
              mv <- newEmptyMVar
              _ <- forkIO (handleCtrlC mv)
+#ifndef mingw32_HOST_OS
              _ <- installHandler sigINT (Catch $ recordCtrlC mv) Nothing
+#endif
              --
              -- syntax defaults to CLASSIC otherwise
              setSyntax BSV

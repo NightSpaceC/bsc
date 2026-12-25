@@ -1,4 +1,4 @@
-{-# LANGUAGE ForeignFunctionInterface, ScopedTypeVariables, MultiParamTypeClasses, TypeSynonymInstances, FlexibleInstances #-}
+{-# LANGUAGE CPP, ForeignFunctionInterface, ScopedTypeVariables, MultiParamTypeClasses, TypeSynonymInstances, FlexibleInstances #-}
 module BluesimLoader ( BluesimModel(..)
                      , loadBluesimModel
                      , unloadBluesimModel
@@ -24,7 +24,16 @@ import ErrorUtil(internalError)
 import HTcl
 import SimCCBlock(pfxModel)
 
+#ifdef mingw32_HOST_OS
+-- Windows: the POSIX dynamic linker is unavailable (no unix package);
+-- System.Win32.DLL provides the same load/lookup/close triple for
+-- model DLLs. HINSTANCE itself lives in System.Win32.Types (the DLL
+-- module does not re-export it).
+import System.Win32.DLL(loadLibrary, getProcAddress, freeLibrary)
+import System.Win32.Types(HINSTANCE)
+#else
 import System.Posix.DynamicLinker
+#endif
 import Data.Bits
 import Data.List(intercalate, isPrefixOf)
 import Data.Int
@@ -36,6 +45,24 @@ import Foreign.Ptr
 import Foreign.Storable
 import Foreign.Marshal
 import Numeric(showHex)
+
+-- The handle returned by the platform's dynamic loader.
+#ifdef mingw32_HOST_OS
+type ModelHandle = HINSTANCE
+
+-- look up a symbol in a loaded model
+-- Win32's getProcAddress returns Addr (= Ptr ()) rather than FunPtr;
+-- castPtrToFunPtr reinterprets it. dlsym already returns FunPtr.
+getSym :: ModelHandle -> String -> IO (FunPtr a)
+getSym h s = castPtrToFunPtr <$> getProcAddress h s
+#else
+type ModelHandle = DL
+
+-- look up a symbol in a loaded model
+getSym :: ModelHandle -> String -> IO (FunPtr a)
+getSym h s = dlsym h s
+#endif
+
 
 -- import Debug.Trace
 
@@ -380,7 +407,7 @@ foreign import ccall "dynamic"
 -- of the Bluesim model.
 
 data BluesimModel =
-    BS { model_so               :: DL
+    BS { model_so               :: ModelHandle
        , model_hdl              :: WordPtr
        , sim_hdl                :: WordPtr
        , current_clock          :: BSClock
@@ -444,55 +471,59 @@ loadBluesimModel :: String -> String -> IO (Maybe BluesimModel)
 loadBluesimModel fname top_name = do
   -- load the shared object
   let fname' = (dirName fname) ++ "/" ++ (baseName fname)
+#ifdef mingw32_HOST_OS
+  dl <- loadLibrary fname'
+#else
   dl <- dlopen fname' [RTLD_NOW]
+#endif
   -- lookup symbols in the shared object
-  c_new_model              <- dlsym dl ("new_" ++ pfxModel ++ top_name)
-  c_bk_init                <- dlsym dl "bk_init"
-  c_bk_now                 <- dlsym dl "bk_now"
-  c_bk_set_timescale       <- dlsym dl "bk_set_timescale"
-  c_bk_version             <- dlsym dl "bk_version"
-  c_bk_append_argument     <- dlsym dl "bk_append_argument"
-  c_bk_define_clock        <- dlsym dl "bk_define_clock"
-  c_bk_num_clocks          <- dlsym dl "bk_num_clocks"
-  c_bk_get_nth_clock       <- dlsym dl "bk_get_nth_clock"
-  c_bk_clock_name          <- dlsym dl "bk_clock_name"
-  c_bk_get_clock_by_name   <- dlsym dl "bk_get_clock_by_name"
-  c_bk_clock_initial_value <- dlsym dl "bk_clock_initial_value"
-  c_bk_clock_first_edge    <- dlsym dl "bk_clock_first_edge"
-  c_bk_clock_duration      <- dlsym dl "bk_clock_duration"
-  c_bk_clock_val           <- dlsym dl "bk_clock_val"
-  c_bk_clock_cycle_count   <- dlsym dl "bk_clock_cycle_count"
-  c_bk_clock_edge_count    <- dlsym dl "bk_clock_edge_count"
-  c_bk_clock_last_edge     <- dlsym dl "bk_clock_last_edge"
-  c_bk_quit_after_edge     <- dlsym dl "bk_quit_after_edge"
-  c_bk_schedule_ui_event   <- dlsym dl "bk_schedule_ui_event"
-  c_bk_remove_ui_event     <- dlsym dl "bk_remove_ui_event"
-  c_bk_set_interactive     <- dlsym dl "bk_set_interactive"
-  c_bk_advance             <- dlsym dl "bk_advance"
-  c_bk_is_running          <- dlsym dl "bk_is_running"
-  c_bk_sync                <- dlsym dl "bk_sync"
-  c_bk_abort_now           <- dlsym dl "bk_abort_now"
-  c_bk_finished            <- dlsym dl "bk_finished"
-  c_bk_exit_status         <- dlsym dl "bk_exit_status"
-  c_bk_fataled             <- dlsym dl "bk_fataled"
-  c_bk_top_symbol          <- dlsym dl "bk_top_symbol"
-  c_bk_lookup_symbol       <- dlsym dl "bk_lookup_symbol"
-  c_bk_get_size            <- dlsym dl "bk_get_size"
-  c_bk_get_key             <- dlsym dl "bk_get_key"
-  c_bk_is_module           <- dlsym dl "bk_is_module"
-  c_bk_is_rule             <- dlsym dl "bk_is_rule"
-  c_bk_is_single_value     <- dlsym dl "bk_is_single_value"
-  c_bk_is_value_range      <- dlsym dl "bk_is_value_range"
-  c_bk_peek_symbol_value   <- dlsym dl "bk_peek_symbol_value"
-  c_bk_get_range_min_addr  <- dlsym dl "bk_get_range_min_addr"
-  c_bk_get_range_max_addr  <- dlsym dl "bk_get_range_max_addr"
-  c_bk_peek_range_value    <- dlsym dl "bk_peek_range_value"
-  c_bk_num_symbols         <- dlsym dl "bk_num_symbols"
-  c_bk_get_nth_symbol      <- dlsym dl "bk_get_nth_symbol"
-  c_bk_set_VCD_file        <- dlsym dl "bk_set_VCD_file"
-  c_bk_enable_VCD_dumping  <- dlsym dl "bk_enable_VCD_dumping"
-  c_bk_disable_VCD_dumping <- dlsym dl "bk_disable_VCD_dumping"
-  c_bk_shutdown            <- dlsym dl "bk_shutdown"
+  c_new_model              <- getSym dl ("new_" ++ pfxModel ++ top_name)
+  c_bk_init                <- getSym dl "bk_init"
+  c_bk_now                 <- getSym dl "bk_now"
+  c_bk_set_timescale       <- getSym dl "bk_set_timescale"
+  c_bk_version             <- getSym dl "bk_version"
+  c_bk_append_argument     <- getSym dl "bk_append_argument"
+  c_bk_define_clock        <- getSym dl "bk_define_clock"
+  c_bk_num_clocks          <- getSym dl "bk_num_clocks"
+  c_bk_get_nth_clock       <- getSym dl "bk_get_nth_clock"
+  c_bk_clock_name          <- getSym dl "bk_clock_name"
+  c_bk_get_clock_by_name   <- getSym dl "bk_get_clock_by_name"
+  c_bk_clock_initial_value <- getSym dl "bk_clock_initial_value"
+  c_bk_clock_first_edge    <- getSym dl "bk_clock_first_edge"
+  c_bk_clock_duration      <- getSym dl "bk_clock_duration"
+  c_bk_clock_val           <- getSym dl "bk_clock_val"
+  c_bk_clock_cycle_count   <- getSym dl "bk_clock_cycle_count"
+  c_bk_clock_edge_count    <- getSym dl "bk_clock_edge_count"
+  c_bk_clock_last_edge     <- getSym dl "bk_clock_last_edge"
+  c_bk_quit_after_edge     <- getSym dl "bk_quit_after_edge"
+  c_bk_schedule_ui_event   <- getSym dl "bk_schedule_ui_event"
+  c_bk_remove_ui_event     <- getSym dl "bk_remove_ui_event"
+  c_bk_set_interactive     <- getSym dl "bk_set_interactive"
+  c_bk_advance             <- getSym dl "bk_advance"
+  c_bk_is_running          <- getSym dl "bk_is_running"
+  c_bk_sync                <- getSym dl "bk_sync"
+  c_bk_abort_now           <- getSym dl "bk_abort_now"
+  c_bk_finished            <- getSym dl "bk_finished"
+  c_bk_exit_status         <- getSym dl "bk_exit_status"
+  c_bk_fataled             <- getSym dl "bk_fataled"
+  c_bk_top_symbol          <- getSym dl "bk_top_symbol"
+  c_bk_lookup_symbol       <- getSym dl "bk_lookup_symbol"
+  c_bk_get_size            <- getSym dl "bk_get_size"
+  c_bk_get_key             <- getSym dl "bk_get_key"
+  c_bk_is_module           <- getSym dl "bk_is_module"
+  c_bk_is_rule             <- getSym dl "bk_is_rule"
+  c_bk_is_single_value     <- getSym dl "bk_is_single_value"
+  c_bk_is_value_range      <- getSym dl "bk_is_value_range"
+  c_bk_peek_symbol_value   <- getSym dl "bk_peek_symbol_value"
+  c_bk_get_range_min_addr  <- getSym dl "bk_get_range_min_addr"
+  c_bk_get_range_max_addr  <- getSym dl "bk_get_range_max_addr"
+  c_bk_peek_range_value    <- getSym dl "bk_peek_range_value"
+  c_bk_num_symbols         <- getSym dl "bk_num_symbols"
+  c_bk_get_nth_symbol      <- getSym dl "bk_get_nth_symbol"
+  c_bk_set_VCD_file        <- getSym dl "bk_set_VCD_file"
+  c_bk_enable_VCD_dumping  <- getSym dl "bk_enable_VCD_dumping"
+  c_bk_disable_VCD_dumping <- getSym dl "bk_disable_VCD_dumping"
+  c_bk_shutdown            <- getSym dl "bk_shutdown"
   -- convert functions to Haskell types and build BluesimModel
   let new_model :: IO WordPtr
       new_model = fromC $ dl_ret_ptr c_new_model
@@ -627,7 +658,12 @@ loadBluesimModel fname top_name = do
 
 unloadBluesimModel :: BluesimModel -> IO ()
 unloadBluesimModel bs = do bk_shutdown bs
+#ifdef mingw32_HOST_OS
+                           freeLibrary (model_so bs)
+#else
                            dlclose (model_so bs)
+#endif
+
 
 -- fields are: clock handle, currently active, name, initial value,
 --             first edge, low duration, high_duration, cycles elapsed,

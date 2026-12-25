@@ -10,7 +10,9 @@ import System.Exit(ExitCode(ExitFailure, ExitSuccess))
 import System.FilePath(takeDirectory)
 import System.IO(hFlush, stdout, hPutStr, stderr, hGetContents, hClose, hSetBuffering, BufferMode(LineBuffering))
 import System.IO(hSetEncoding, utf8)
+#ifndef mingw32_HOST_OS
 import System.Posix.Files(fileMode,  unionFileModes, ownerExecuteMode, groupExecuteMode, setFileMode, getFileStatus, fileAccess)
+#endif
 import System.Directory(getDirectoryContents, doesFileExist, getCurrentDirectory)
 import System.Time(getClockTime, ClockTime(TOD)) -- XXX: from old-time package
 import Data.Char(isSpace, toLower, ord)
@@ -1826,10 +1828,15 @@ cxxLink errh flags toplevel names creation_time = do
                            , "done"
                            , unwords $ ["exec", bluesim_cmd, "$0.so", toplevel, "--script_name", "`basename $0`"] ++ time_flags ++ ["\"$@\""]
                            ]
+#ifndef mingw32_HOST_OS
+    -- preserve the source file's permission bits and add the
+    -- executable bits; Windows has no mode bits (and the file is a
+    -- shell script run through an interpreter there anyway)
     stat <- getFileStatus outFile
     let mode = fileMode stat
         mode' = foldl1 unionFileModes [mode, ownerExecuteMode, groupExecuteMode]
     setFileMode outFile mode'
+#endif
     unless (quiet flags) $ putStrLnF ("Simulation executable created: " ++ outFile)
 
 -- strip unwanted symbols from a .so file
@@ -2045,8 +2052,14 @@ getVerilogSim errh flags = do
                                  vsim_name)
     valid_path <- doesFileExist vsim_path
     when (not valid_path) $ give_error flags vsim_name
+#ifndef mingw32_HOST_OS
     isExec <- fileAccess vsim_path False False True
     when (not isExec) $ give_error flags vsim_name
+#else
+    -- PE files carry no mode bits; any existing file is loadable
+    let isExec = True
+#endif
+
     return vsim_path
   where give_error flags vsim_name =
             do avail_vsims <- findAllAvailableSims flags

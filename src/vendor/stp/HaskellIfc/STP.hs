@@ -101,7 +101,10 @@ import qualified Foreign.Concurrent as F
 import Control.Concurrent.MVar.Strict
 
 import ErrorUtil(internalError)
-import System.Posix.Env(getEnvDefault)
+-- getEnvDefault came from the unix package, which is unavailable on
+-- Windows; lookupEnv (base) serves the same purpose.
+import System.Environment(lookupEnv)
+import Data.Maybe(fromMaybe)
 --import Util(traceM)
 
 
@@ -186,7 +189,7 @@ mkContext = do
                                    return ()
                                )
     n   <- newMVar 0
-    envFlags <- getEnvDefault flagEnvironment ""
+    envFlags <- fromMaybe "" <$> lookupEnv flagEnvironment
     mapM_ (setFlag ptr) envFlags
     return $! Context fp n
 
