@@ -24,7 +24,7 @@ import qualified Control.Exception as CE
 import System.IO.Error(ioeGetErrorString)
 import System.IO.Unsafe(unsafePerformIO)
 import System.IO(hPutStr, hPutStrLn, stderr, stdout)
-import System.FilePath(normalise, dropTrailingPathSeparator)
+import System.FilePath(normalise, dropTrailingPathSeparator, searchPathSeparator)
 import System.Directory(getDirectoryContents, canonicalizePath)
 import Control.Monad(when)
 import Data.Char(isAlpha, isDigit, toUpper)
@@ -1982,12 +1982,16 @@ flagTypeToString flags key ft = showFlag False flags (key,ft)
 -- (colon-separated list with special symbols % and +)
 
 makePath :: String -> [String]
-makePath = splitWhen (==':')
+-- ':' is the search-path separator on Unix, ';' on Windows -- always use
+-- the platform's searchPathSeparator. A hard-coded ':' breaks Windows
+-- paths, whose drive-letter colon (D:/...) gets split into a bogus "D"
+-- directory (S0091).
+makePath = splitWhen (== searchPathSeparator)
 
 unPath :: [String] -> String
 unPath path =
     let convToken s = if (s == defaultPathToken) then "+" else s
-    in intercalate ":" (map convToken path)
+    in intercalate [searchPathSeparator] (map convToken path)
 
 splitPath :: String -> [String] -> String -> [String]
 splitPath bspecdir old_path s =
