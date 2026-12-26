@@ -214,12 +214,12 @@ proc which_mach {} {
 
 proc which_macos {} {
     if { [catch "exec sw_vers -productVersion | cut -d '.' -f 1" version] } {
-	perror "failed to execute sw_vers to get macOS version: $version"
-	exit 1
+        perror "failed to execute sw_vers to get macOS version: $version"
+        exit 1
     }
     if { $version == "" } {
-	perror "macOS version is empty"
-	exit 1
+        perror "macOS version is empty"
+        exit 1
     }
     return $version
 }
@@ -360,10 +360,10 @@ proc get_test_options {} {
     }
 
     if [info exists env(DO_INTERNAL_CHECKS)] then {
-	set DO_INTERNAL_CHECKS $env(DO_INTERNAL_CHECKS)
+        set DO_INTERNAL_CHECKS $env(DO_INTERNAL_CHECKS)
     } else {
-	# XXX We could enable it if the tools are found?
-	set DO_INTERNAL_CHECKS 0
+        # XXX We could enable it if the tools are found?
+        set DO_INTERNAL_CHECKS 0
     }
 }
 
@@ -374,7 +374,7 @@ proc get_systemc_options {} {
     global systemc_cxxflags
 
     if [info exists env(SYSTEMC_INC)] then {
-        set systemc_inc [absolute_filename $env(SYSTEMC_INC)]
+        set systemc_inc [native_path [absolute_filename $env(SYSTEMC_INC)]]
     }
     if {$systemc_inc == 0} then {
         perror "can't find systemc_inc -- set SYSTEMC_INC to path"
@@ -382,7 +382,7 @@ proc get_systemc_options {} {
     }
 
     if [info exists env(SYSTEMC_LIB)] then {
-        set systemc_lib [absolute_filename $env(SYSTEMC_LIB)]
+        set systemc_lib [native_path [absolute_filename $env(SYSTEMC_LIB)]]
     }
     if {$systemc_lib == 0} then {
         perror "can't find systemc_lib -- set SYSTEMC_LIB to path"
@@ -438,6 +438,20 @@ proc get_vcomp_flags {} {
     }
 }
 
+# Convert a path to a form the tools being invoked can open. The bsc and
+# gcc toolchain on Windows is native and cannot open MSYS-style paths
+# (/d/...), so hand out mixed Windows-style paths (d:/...) there. On other
+# platforms (and if cygpath is unavailable) the path is returned unchanged.
+proc native_path { p } {
+    global target_triplet
+    if { [string match *mingw* $target_triplet] } {
+        if { ![catch {exec cygpath -m $p} np] } {
+            return $np
+        }
+    }
+    return $p
+}
+
 #separated get_bsdir from get_bsc_prelude to get the right BLUESPECDIR for m4
 proc get_bsdir {} {
     global srcdir
@@ -457,7 +471,7 @@ proc get_bsdir {} {
         warning "No Prelude found."
     }
 
-    return $bsdir
+    return [native_path $bsdir]
 }
 
 proc get_bsc_prelude {} {
@@ -590,7 +604,7 @@ proc erase_many { pattern } {
     # Prior to Tcl 8.6, 'file delete' will error if no pathname is given
     set files [glob -nocomplain $pattern]
     if { $files != "" } {
-	file delete {*}$files
+        file delete {*}$files
     }
 
     cd $here
@@ -2316,7 +2330,7 @@ proc compare_file_core { filename expected output } {
 proc compare_file_filtered { output {expected ""} {bre_options ""} {ere_options ""} } {
 
     if {[string compare $expected ""] == 0} {
-	set expected "$output.expected"
+        set expected "$output.expected"
     }
 
     set ofiltered "$output.filtered"
@@ -2625,9 +2639,9 @@ proc regexp_match { filename str } {
     }
 
     if { $found > 0 } {
-	pass "matched {$str} in `$filename': $submatch"
+        pass "matched {$str} in `$filename': $submatch"
     } else {
-	fail "did not match {$str} in `$filename'"
+        fail "did not match {$str} in `$filename'"
     }
 
     return $submatch
@@ -2844,8 +2858,8 @@ proc test_c_veri_worker_int { top sysmod modules extension doC doV gen_options l
     # a canonical expected output (and we'll sort the simulation output later)
     #
     if { $sort_output == 1 } {
-	sort $expected $expected.sorted
-	set expected $expected.sorted
+        sort $expected $expected.sorted
+        set expected $expected.sorted
     }
 
     set actually_doC [expr $doC != 0 && $ctest == 1]
@@ -2875,17 +2889,17 @@ proc test_c_veri_worker_int { top sysmod modules extension doC doV gen_options l
             sim_verilog_int $sysmod $sim_options 0
         }
 
-	set outfile $sysmod.v.out
+        set outfile $sysmod.v.out
         move $sysmod.out $outfile
 
         # clean up to be safe
         erase $sysmod.out
         erase dump.vcd
 
-	if { $sort_output == 1 } {
-	    sort $outfile $outfile.sorted
-	    set outfile $outfile.sorted
-	}
+        if { $sort_output == 1 } {
+            sort $outfile $outfile.sorted
+            set outfile $outfile.sorted
+        }
 
         check_verilog_output $outfile $expected $veribug
 
@@ -2918,16 +2932,16 @@ proc test_c_veri_worker_int { top sysmod modules extension doC doV gen_options l
         link_objects_pass $cmods $sysmod $link_options
         sim_output $sysmod $sim_options
 
-	set outfile $sysmod.c.out
+        set outfile $sysmod.c.out
         move $sysmod.out $outfile
 
         # clean up to be safe
         erase $sysmod.out
 
-	if { $sort_output == 1 } {
-	    sort $outfile $outfile.sorted
-	    set outfile $outfile.sorted
-	}
+        if { $sort_output == 1 } {
+            sort $outfile $outfile.sorted
+            set outfile $outfile.sorted
+        }
 
         if {[string compare $cbug ""] == 0} {
            compare_file $outfile $expected
@@ -3549,8 +3563,8 @@ proc bsc_initialize {} {
         set showrules [which_showrules]
 
         # Add the test prelude to the BSC_OPTIONS
-	# XXX This may no longer be necessary, now that the tools
-	# XXX don't get BLUESPECDIR from the environment
+        # XXX This may no longer be necessary, now that the tools
+        # XXX don't get BLUESPECDIR from the environment
         if [info exists env(BSC_OPTIONS)] {
             set ::env(BSC_OPTIONS) "$::env(BSC_OPTIONS) [get_bsc_prelude]"
         } else {
