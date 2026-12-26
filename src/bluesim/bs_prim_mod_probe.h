@@ -3,6 +3,7 @@
 
 #include "bluesim_kernel_api.h"
 #include "bluesim_probes.h"
+#include "portability.h"
 #include "bs_module.h"
 #include "bs_vcd.h"
 
