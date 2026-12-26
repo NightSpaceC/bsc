@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module FileNameUtil where
 
 
@@ -36,7 +37,11 @@ hSuffix   = "h"
 comodSuffix = "cdf"
 objSuffix = "o"
 arSuffix  = "a"
+#ifdef mingw32_HOST_OS
+soSuffix  = "dll"
+#else
 soSuffix  = "so"
+#endif
 verSuffix = "v"
 verSuffix2 = "V"
 verSuffix3 = "vqm"

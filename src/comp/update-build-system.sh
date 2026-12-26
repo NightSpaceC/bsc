@@ -9,17 +9,20 @@ OSTYPE=`${PLATFORM_SH} ostype`
 echo "module BuildSystem (BinFmtType(..), binFmtToString, getBinFmtType) where" > BuildSystem.hs.new;
 echo "" >> BuildSystem.hs.new;
 
-echo "data BinFmtType = ELF | MachO" >> BuildSystem.hs.new;
+echo "data BinFmtType = ELF | MachO | PE" >> BuildSystem.hs.new;
 echo "" >> BuildSystem.hs.new;
 
 echo "binFmtToString :: BinFmtType -> String" >> BuildSystem.hs.new;
 echo "binFmtToString ELF  = \"ELF\"" >> BuildSystem.hs.new;
 echo "binFmtToString MachO = \"Mach-O\"" >> BuildSystem.hs.new;
+echo "binFmtToString PE   = \"PE\"" >> BuildSystem.hs.new;
 echo "" >> BuildSystem.hs.new;
 
 echo "getBinFmtType :: BinFmtType" >> BuildSystem.hs.new;
 if [ ${OSTYPE} = "Darwin" ] ; then
 	echo "getBinFmtType = MachO" >> BuildSystem.hs.new;
+elif [ ${OSTYPE} = "Cygwin" ] ; then
+	echo "getBinFmtType = PE" >> BuildSystem.hs.new;
 else
 	echo "getBinFmtType = ELF" >> BuildSystem.hs.new;
 fi
@@ -36,4 +39,3 @@ if test -e BuildSystem.hs; then
 else
   mv BuildSystem.hs.new BuildSystem.hs;
 fi;
-

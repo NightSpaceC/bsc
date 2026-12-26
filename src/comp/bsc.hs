@@ -1802,6 +1802,9 @@ cxxLink errh flags toplevel names creation_time = do
             MachO -> ["-dynamiclib", "-fPIC"] ++ libdirflags ++
                      ["-exported_symbols_list", exportmap] ++ stripflags ++
                      ["-o", soFile]
+            PE    -> ["-shared", "-fPIC"] ++ libdirflags ++
+                     ["-Wl,--export-all-symbols"] ++ stripflags ++
+                     ["-o", soFile]
         -- show is used for quoting
         opts = map show $ linkFlags flags
         files = map show compile_names ++ ["-lm"] ++ userlibs
@@ -1845,12 +1848,18 @@ cleanseSharedLib errh flags soFile = do
     let switches = case getBinFmtType of
                       ELF    -> ["-x"]
                       MachO  -> ["-u", "-x"]
+                      -- stripping DLLs built with --export-all-symbols
+                      -- is unnecessary and risks breaking relocations
+                      PE     -> []
         cmd = unwords $ ["strip"] ++ switches ++ [soFile]
-    when (verbose flags) $ putStrLnF ("exec: " ++ cmd)
-    rc <- system cmd
-    case rc of
-        ExitSuccess   -> return ()
-        ExitFailure n -> exitFailWith errh n
+    case switches of
+        [] -> return ()
+        _ -> do
+            when (verbose flags) $ putStrLnF ("exec: " ++ cmd)
+            rc <- system cmd
+            case rc of
+                ExitSuccess   -> return ()
+                ExitFailure n -> exitFailWith errh n
 
 -- ===============
 -- vLink
