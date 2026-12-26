@@ -2320,7 +2320,19 @@ proc compare_file_core { filename expected output } {
     set diff_flags "-u"
     set ignore_pattern [format "-I \"SystemC\" -I \"dumpfile parameter\"" ]
 
-    set cmd "diff $diff_flags -b $ignore_pattern $expected $filename >& $output"
+
+    # On Windows, the simulation shared library is named "<sim>.cexe.dll";
+    # normalize the actual output to the ".cexe.so" spelling used in the
+    # expected files, so the comparison stays byte-exact on other platforms.
+    global target_triplet
+    set cmp_file $filename
+    if { [string match *mingw* $target_triplet] } {
+        set norm_file "$filename.normalized"
+        sed $filename $norm_file "s/\\.cexe\\.dll/.cexe.so/g"
+        set cmp_file $norm_file
+    }
+
+    set cmd "diff $diff_flags -b $ignore_pattern $expected $cmp_file >& $output"
     verbose "Diffing: $cmd" 2
 
     return [catch "exec $cmd"]
