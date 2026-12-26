@@ -126,17 +126,21 @@ vpath %.cxx ../
 
 # -------------------------
 
-$(LIB_PRIM): version $(PRIM_OBJS)
+$(LIB_PRIM): version.h $(PRIM_OBJS)
 	$(RM) $(LIB_PRIM)
 	$(AR) cr $(LIB_PRIM) $(PRIM_OBJS)
 
-$(LIB_KERNEL): version $(KERNEL_OBJS)
+$(LIB_KERNEL): version.h $(KERNEL_OBJS)
 	$(RM) $(LIB_KERNEL)
 	$(AR) cr $(LIB_KERNEL) $(KERNEL_OBJS)
 
-.PHONY: version
-version:
-	./gen_version_h $(COMPDIR)/BuildVersion.hs > version.h
+# version.h records the current BSC version, so that Bluesim kernels and
+# models compiled from the same tree agree on the version check. Depend on
+# BuildVersion.hs (only rewritten when the version actually changes) rather
+# than a phony rule, which would rewrite version.h on every build and leave
+# stale kernel objects behind on incremental builds.
+version.h: $(COMPDIR)/BuildVersion.hs gen_version_h
+	./gen_version_h $< > $@
 
 # Static check of the header files before releasing them.
 # Don't include headers which require systemC.
