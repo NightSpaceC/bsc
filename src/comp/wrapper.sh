@@ -28,8 +28,17 @@ export DYLD_LIBRARY_PATH
 # used for the build. It lives at the top of the source tree, two
 # levels up from the wrapper.
 if [ "$("$(cd "${BINDIR}"/../..; echo "${PWD}")"/platform.sh ostype)" == Cygwin ] ; then
+    # Native Windows executables cannot open MSYS-style paths (/d/...), and
+    # the MSYS runtime only converts PATH across exec, not arbitrary
+    # environment variables. bsc/bluetcl derive their -p library search
+    # paths from BLUESPECDIR. Pass a mixed Windows-style path (cygpath -m)
+    # through as an argument to exec, not as an environment variable:
+    # a Windows-style PATH entry breaks the MSYS DLL search (libstp2win.dll
+    # et al. go missing), while an argument is forwarded verbatim.
+    # Keep the SAT DLL directory on PATH in POSIX form: the MSYS runtime
+    # converts it correctly when exec'ing the native executable.
     export PATH=${BLUESPECDIR}/SAT:${PATH}
-    EXEC=(/usr/bin/env)
+    EXEC=(/usr/bin/env BLUESPECDIR="$(cygpath -m "$BLUESPECDIR")")
 else
     EXEC=()
 fi
