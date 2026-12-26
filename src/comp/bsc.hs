@@ -1807,7 +1807,13 @@ cxxLink errh flags toplevel names creation_time = do
                      ["-o", soFile]
         -- show is used for quoting
         opts = map show $ linkFlags flags
-        files = map show compile_names ++ ["-lm"] ++ userlibs
+        -- winpthreads on Windows keeps pthread_* and sem_* out of
+        -- libc, so they must be linked explicitly; glibc folds them
+        -- into libc and needs no extra flag.
+        pthreadlibs = case getBinFmtType of
+                        PE -> ["-lpthread"]
+                        _  -> []
+        files = map show compile_names ++ ["-lm"] ++ pthreadlibs ++ userlibs
     cxxCompile errh flags (opts ++ switches) files
     when (not (cDebug flags)) $ cleanseSharedLib errh flags soFile
     unless (quiet flags) $ putStrLnF ("Simulation shared library created: " ++ soFile)
