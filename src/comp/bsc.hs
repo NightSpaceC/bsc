@@ -1817,8 +1817,10 @@ cxxLink errh flags toplevel names creation_time = do
     cxxCompile errh flags (opts ++ switches) files
     when (not (cDebug flags)) $ cleanseSharedLib errh flags soFile
     unless (quiet flags) $ putStrLnF ("Simulation shared library created: " ++ soFile)
-    -- Write a script to execute bluesim.tcl with the .so file argument
+    -- Write a script to execute bluesim.tcl with the shared-lib file argument
     let bluesim_cmd = "$BLUESPECDIR/tcllib/bluespec/bluesim.tcl"
+        -- the model library suffix must match "soSuffix" (see FileNameUtil.hs)
+        so_arg = case getBinFmtType of { PE -> "$0.dll"; _ -> "$0.so" }
         (TimeInfo _ (TOD t _)) = creation_time
         time_flags = if (timeStamps flags)
                      then [ "--creation_time", show t]
@@ -1832,10 +1834,10 @@ cxxLink errh flags toplevel names creation_time = do
                            , "do"
                            , "  if (test \"$arg\" = \"-h\")"
                            , "  then"
-                           , "    " ++ (unwords ["exec", bluesim_cmd, "$0.so", toplevel, "--script_name", "`basename $0`", "-h"])
+                           , "    " ++ (unwords ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`", "-h"])
                            , "  fi"
                            , "done"
-                           , unwords $ ["exec", bluesim_cmd, "$0.so", toplevel, "--script_name", "`basename $0`"] ++ time_flags ++ ["\"$@\""]
+                           , unwords $ ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`"] ++ time_flags ++ ["\"$@\""]
                            ]
 #ifndef mingw32_HOST_OS
     -- preserve the source file's permission bits and add the
