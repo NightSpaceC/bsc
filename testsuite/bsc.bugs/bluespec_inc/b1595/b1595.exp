@@ -16,8 +16,15 @@ copy mkGCD.ba libdir2
 # Make one unreadable (Bug 1010)
 chmod {u-r} libdir1/mkGCD.ba
 
+# The search path separator is platform dependent: ';' on Windows, ':' elsewhere
+if { [string match *mingw* $target_triplet] } {
+    set pathsep ";"
+} else {
+    set pathsep ":"
+}
+
 # Try linking with three .ba files in the path
-link_objects_pass {} mkTbGCD {-p libdir1:+:libdir2}
+link_objects_pass {} mkTbGCD {-p libdir1:$pathsep:libdir2}
 
 # Check that we get warnings (S0088, S0089)
 compare_file mkTbGCD.bsc-ccomp-out
