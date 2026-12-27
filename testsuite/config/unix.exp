@@ -996,6 +996,27 @@ proc make_vexe_name { file } {
     set filename [format "%s.vexe" $file ]
     return $filename
 }
+
+# On Windows, bsc splits search paths (e.g. the value of the -p flag) on the
+# platform search path separator (';'), not ':'.  Test scripts spell search
+# path lists with ':' (e.g. "-p +:bd"), so rewrite them for mingw targets.
+# Values that look like DOS drive paths (C:/...) are left alone.
+proc fix_searchpath_opts { opts } {
+    global target_triplet
+    if { ![string match *mingw* $target_triplet] } {
+        return $opts
+    }
+    set out []
+    set prev_p 0
+    foreach tok $opts {
+        if { $prev_p && ![regexp {^[A-Za-z]:} $tok] } {
+            set tok [string map {: ;} $tok]
+        }
+        set prev_p [expr {$tok eq "-p"}]
+        lappend out $tok
+    }
+    return [join $out " "]
+}
 proc make_syscexe_name { file } {
     set filename [format "%s.syscexe" $file ]
     return $filename
@@ -1074,6 +1095,7 @@ proc bsc_compile { source {options ""} {nodeps 0} } {
     if { ! $nodeps } {
         append bsc_compile_options " -u"
     }
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $options $bsc_compile_options $source >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_compile" $cmd 2]
@@ -1201,6 +1223,7 @@ proc bsc_compile_to_object { source { module ""} { options "" } } {
         append c_comp_options " -g $module"
     }
 
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $options $c_comp_options $source >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_compile_to_object" $cmd 2]
@@ -1237,6 +1260,7 @@ proc bsc_link_objects { objects toplevel { options "" } } {
     set objects $mods
 
     set link_options "-no-show-timestamps -no-show-version -sim -e $toplevel -o $exefile"
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $link_options $options $objects >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_link_objects" $cmd 2]
@@ -1263,6 +1287,7 @@ proc bsc_compile_verilog { source { module "" } { options "" } } {
         append v_comp_options " -g $module"
     }
 
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $options $v_comp_options $source >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_compile_verilog" "$cmd" 2]
@@ -1289,6 +1314,7 @@ proc bsc_compile_synthesize_verilog { source { module "" } { options "" } } {
         append v_comp_options " -g $module"
     }
 
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $options $v_comp_options $source >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_compile_synthesize_verilog" $cmd 2]
@@ -1315,6 +1341,7 @@ proc bsc_compile_verilog_dump_schedule { source { module "" } { options "" } } {
         append v_comp_options " -verilog -g $module"
     }
 
+    set options [fix_searchpath_opts $options]
     set cmd "$bsc $options $v_comp_options $source >& $output"
     verbose "Executing: $cmd" 4
     set status [exec_with_log "bsc_compile_verilog_dump_schedule" $cmd 2]
@@ -1348,6 +1375,7 @@ proc bsc_create_systemc_objects { objects toplevel { options "" } } {
 
         set link_options "-no-show-timestamps -no-show-version -systemc -e $toplevel"
 
+        set options [fix_searchpath_opts $options]
         set cmd "$bsc $cxx_options $options $link_options $objects >& $output"
         verbose "Executing: $cmd" 4
         set status [exec_with_log "bsc_create_systemc_objects" $cmd 2]
