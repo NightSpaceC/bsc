@@ -25,7 +25,7 @@ mkdir objs
 bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -bdir objs -D INC1 Dep1.bsv" bdir
 
 # The search path separator is platform dependent: ';' on Windows, ':' elsewhere
-if { $tcl_platform(platform) == "windows" } {
+if { [string match *mingw* $target_triplet] } {
     set pathsep ";"
 } else {
     set pathsep ":"
