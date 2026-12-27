@@ -15,7 +15,18 @@ bluetcl_exec_compare_fail "-exec makedepend -D CIRCERROR Dep1.bsv" error2
 
 bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps Dep1.bsv" test1
 
-bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps *.bsv" patterns
+# On Windows, the MSYS runtime glob-expands arguments containing wildcards
+# when spawning native executables; a backslash before the '*' survives that
+# expansion and is stripped again by the Tcl re-evaluation inside
+# "glob $pattern" in makedepend.tcl, so the glob still works as on Unix.
+# The echoed command shows the escaped pattern brace-quoted, so normalize it.
+if { [string match *mingw* $target_triplet] } {
+    set globpat "\\\\*.bsv"
+} else {
+    set globpat "*.bsv"
+}
+
+bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps ${globpat}" patterns {} {} {-e {s|{\\\*.bsv}|\*.bsv|g}}
 
 bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -D INC1 Dep1.bsv" defines
 
@@ -33,7 +44,7 @@ if { [string match *mingw* $target_triplet] } {
 
 # The command echo in the output records the -p flag verbatim, so normalize
 # the separator back to ':' before comparing with the expected file
-bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -bdir objs -p {../makedepend/${pathsep}%/Libraries} -D INC1 Dep1.bsv" updir {} {} {-e {s|makedepend.;%|makedepend/:%|g}}
+bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -bdir objs -p {../makedepend/${pathsep}%/Libraries} -D INC1 Dep1.bsv" updir {} {} {-e {s|-p \{?\.\./makedepend.;%/Libraries\}?|-p ../makedepend/:%/Libraries|g}}
 
 bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -o minusO.depend-out Dep1.bsv" minus_o
 bluetcl_compare minusO.depend-out
