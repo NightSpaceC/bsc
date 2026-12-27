@@ -15,6 +15,20 @@ import Numeric(showInt)
 
 import Util(rTake)
 
+-- On Windows, GHC returns paths with backslash separators, but the path
+-- encoding in this module (and the consumers of these functions, like the
+-- position printing in bluetcl) is written in terms of forward slashes.
+-- Normalize to forward slashes, so that paths round-trip through the
+-- encoded form and match the regexes downstream.  (Backslash is a legal
+-- character in Unix filenames, so this is a no-op on other platforms.)
+#if defined(mingw32_HOST_OS)
+dosSlash :: String -> String
+dosSlash = map (\ c -> if c == '\\' then '/' else c)
+#else
+dosSlash :: String -> String
+dosSlash = id
+#endif
+
 
 -- =====
 -- Names
@@ -171,21 +185,25 @@ mangleFileName s =
 -- Paths which were provided absolutely have /// at the beginning.
 
 createEncodedFullFilePath :: FilePath -> FilePath -> FilePath
-createEncodedFullFilePath filePath pwd
-    | head (filePath ++ " ") == '/'     = "//" ++ filePath
-    | take 2 (filePath ++ "  ") == "./" = pwd ++ "///" ++ (drop 2 filePath)
-    | otherwise                         = pwd ++ "///" ++ filePath
+createEncodedFullFilePath filePath pwd = enc (dosSlash filePath) (dosSlash pwd)
+    where
+    enc filePath pwd
+        | head (filePath ++ " ") == '/'     = "//" ++ filePath
+        | take 2 (filePath ++ "  ") == "./" = pwd ++ "///" ++ (drop 2 filePath)
+        | otherwise                         = pwd ++ "///" ++ filePath
 
 -- /// is replaced with /
 getFullFilePath :: FilePath -> FilePath
 getFullFilePath "" = ""
-getFullFilePath path = -- trace("JJJ" ++ path) $
-    let start = takeWhile (/= '/') path
-        rest = dropWhile (/= '/') path
-        prefix = take 3 rest
-    in if (prefix == "///")
-       then start ++ (drop 2 rest)
-       else start ++ "/" ++ (getFullFilePath (drop 1 rest))
+getFullFilePath path = gf (dosSlash path)
+    where
+    gf path =
+        let start = takeWhile (/= '/') path
+            rest = dropWhile (/= '/') path
+            prefix = take 3 rest
+        in if (prefix == "///")
+           then start ++ (drop 2 rest)
+           else start ++ "/" ++ (getFullFilePath (drop 1 rest))
 
 -- If the path starts with ///, it is replaced with /,
 -- else everything up through /// is dropped.  If there
@@ -193,7 +211,7 @@ getFullFilePath path = -- trace("JJJ" ++ path) $
 getRelativeFilePath :: FilePath -> FilePath
 getRelativeFilePath path =
     let prefix = take 3 path
-        relative = (getRelativeFilePathInternal path)
+        relative = (getRelativeFilePathInternal (dosSlash path))
     in if (prefix == "///")
        then drop 2 path
        else if (relative == "") then path else relative

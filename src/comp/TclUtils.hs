@@ -242,7 +242,8 @@ tclPosition  (Position fs l c pred) =
 
 addBSDir :: String -> String
 addBSDir ff | ff' /= ff = ff'
- where regex = mkRegex "^[ ]*/.+/src/Libraries/Base.+/"
+ -- on Windows, the path can start with a drive letter, e.g. C:/...
+ where regex = mkRegex "^[ ]*([A-Za-z]:)?/.+/src/Libraries/Base.+/"
        ff'   = subRegex regex ff "%/Libraries/"
 addBSDir ff = ff
 
