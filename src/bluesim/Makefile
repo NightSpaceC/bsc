@@ -144,6 +144,13 @@ version.h: $(COMPDIR)/BuildVersion.hs gen_version_h
 
 # Static check of the header files before releasing them.
 # Don't include headers which require systemC.
+# The output goes to the null device; on Windows, the native CXX cannot
+# write to the POSIX /dev/null path, so use the native NUL device.
+ifeq ($(OSTYPE), Cygwin)
+DEVNULL = NUL
+else
+DEVNULL = /dev/null
+endif
 .PHONY: test-headers
 test-headers:
 	$(RM) test_hdr.cxx
@@ -152,7 +159,7 @@ test-headers:
 	    echo "#include \"$$hdr\"" >> test_hdr.cxx ; \
 	  fi ; \
 	done
-	$(CXX) -std=c++11 -c -o /dev/null test_hdr.cxx
+	$(CXX) -std=c++11 -c -o $(DEVNULL) test_hdr.cxx
 
 .PHONY: install
 install: $(LIBS) test-headers
