@@ -20,12 +20,19 @@ testCmd depend make MissingFile.bsv
 
 testCmd depend make Dep1.bsv
 
-flags set -p subdir:+
+# The search path separator is platform dependent: ';' on Windows, ':' elsewhere
+if { $tcl_platform(platform) == "windows" } {
+    set pathsep ";"
+} else {
+    set pathsep ":"
+}
+
+flags set -p subdir${pathsep}+
 
 testCmd depend make Dep1.bsv
 
 # removed the subdir command
-flags set -p .:subdir:%/Libraries
+flags set -p .${pathsep}subdir${pathsep}%/Libraries
 testCmd flags set -bdir BOUTDIR
 testCmd depend make Dep1.bsv
 
