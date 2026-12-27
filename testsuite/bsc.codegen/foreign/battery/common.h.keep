@@ -10,3 +10,11 @@ void display_hex_poly (unsigned int n, unsigned int *p);
 
 unsigned int popcount(unsigned int* data, unsigned int n);
 
+#ifdef _WIN32
+// The POSIX random/srandom functions are missing from the Windows CRT;
+// provide glibc-compatible implementations (see common.c) so that the
+// random sequences match the expected output on Unix.
+long random(void);
+void srandom(unsigned int seed);
+#endif
+
