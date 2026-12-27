@@ -134,6 +134,16 @@ endif
 ## no extra flags are needed.
 
 GHC_ENVIRONMENT ?= $(firstword $(wildcard $(TOP)/.ghc.environment.*))
+
+## On Windows, $(PWD)/.. (hence $(TOP)) can come out in POSIX form (e.g.
+## /d/BSC/...) depending on the invoking shell, and the native GHC cannot
+## resolve such paths -- with -package-env the environment file is silently
+## not loaded, which makes the package checks fail. Normalize with cygpath
+## -m. (Unix targets do not have cygpath and need no conversion.)
+ifeq ($(OSTYPE), Cygwin)
+  GHC_ENVIRONMENT := $(shell cygpath -m "$(GHC_ENVIRONMENT)" 2>/dev/null || echo "$(GHC_ENVIRONMENT)")
+endif
+
 ifneq ($(GHC_ENVIRONMENT),)
   GHCENVFLAGS = -package-env $(GHC_ENVIRONMENT)
 else
