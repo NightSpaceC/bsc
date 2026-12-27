@@ -71,13 +71,20 @@ $(LIBBDPI): libbdpi.o
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
 # Static check of the header files before releasing them.
+# The output goes to the null device; on Windows, the native CC cannot
+# write to the POSIX /dev/null path, so use the native NUL device.
+ifeq ($(OSTYPE), Cygwin)
+DEVNULL = NUL
+else
+DEVNULL = /dev/null
+endif
 .PHONY: test-headers
 test-headers:
 	$(RM) test_hdr.c
 	for hdr in $(HEADERS); do \
           echo "#include \"$$hdr\"" >> test_hdr.c ; \
 	done
-	$(CC) -c -o /dev/null test_hdr.c
+	$(CC) -c -o $(DEVNULL) test_hdr.c
 
 .PHONY: install
 install: $(HEADERS) $(LIBBDPI) test-headers
