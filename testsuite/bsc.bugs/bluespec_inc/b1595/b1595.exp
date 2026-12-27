@@ -16,7 +16,7 @@ copy mkGCD.ba libdir2
 # The search path separator is platform dependent: ';' on Windows, ':' elsewhere
 if { [string match *mingw* $target_triplet] } {
     set pathsep ";"
-    set expected_win mkTbGCD.bsc-ccomp-out.expected.win
+    set expected_win mkTbGCD.bsc-ccomp-out.win.expected
 } else {
     set pathsep ":"
     set expected_win ""
