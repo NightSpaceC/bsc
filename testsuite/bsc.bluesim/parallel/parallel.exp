@@ -42,18 +42,21 @@ find_regexp mkTbGCD-2.bsc-ccomp-out {Bluesim object created\: model\_mkTbGCD\.}
 
 # Test that special Makefile characters in file paths are OK
 
-if { $ctest == 1 } {
+# Windows filenames cannot contain colons (the drive-letter separator in
+# Win32 paths), so the colon in the directory name below cannot be opened
+# by the native tools; skip this test on mingw targets.
+if { $ctest == 1 && ! [string match *mingw* $target_triplet] } {
 
-# make a directory with all the special characters
-# XXX for now, the rest of BSC does not support $ or whitespace
+    # make a directory with all the special characters
+    # XXX for now, the rest of BSC does not support $ or whitespace
 
-# This is in DONTKEEPFILES so that "make clean" will delete it
-set simdir {dir:with,many;spec#ial=char%acters}
-mkdir $simdir
+    # This is in DONTKEEPFILES so that "make clean" will delete it
+    set simdir {dir:with,many;spec#ial=char%acters}
+    mkdir $simdir
 
-test_c_only_bsv_multi_options TbGCD mkTbGCD {} \
-    "-simdir \"$simdir\"" {} {} \
-    "-simdir \"$simdir\" -v -parallel-sim-link 2"
+    test_c_only_bsv_multi_options TbGCD mkTbGCD {} \
+        "-simdir \"$simdir\"" {} {} \
+        "-simdir \"$simdir\" -v -parallel-sim-link 2"
 
 }
 
