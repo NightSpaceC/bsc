@@ -33,7 +33,7 @@ if { [string match *mingw* $target_triplet] } {
 
 # The command echo in the output records the -p flag verbatim, so normalize
 # the separator back to ':' before comparing with the expected file
-bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -bdir objs -p ../makedepend/${pathsep}%/Libraries -D INC1 Dep1.bsv" updir {} {} {-e {s|makedepend.;%|makedepend/:%|g}}
+bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -bdir objs -p {../makedepend/${pathsep}%/Libraries} -D INC1 Dep1.bsv" updir {} {} {-e {s|makedepend.;%|makedepend/:%|g}}
 
 bluetcl_exec_compare_pass "-exec makedepend -no-show-timestamps -o minusO.depend-out Dep1.bsv" minus_o
 bluetcl_compare minusO.depend-out
