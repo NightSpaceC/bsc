@@ -13,14 +13,17 @@ mkdir libdir2
 copy mkGCD.ba libdir1
 copy mkGCD.ba libdir2
 
-# Make one unreadable (Bug 1010)
-chmod {u-r} libdir1/mkGCD.ba
-
 # The search path separator is platform dependent: ';' on Windows, ':' elsewhere
 if { [string match *mingw* $target_triplet] } {
     set pathsep ";"
+    set expected_win mkTbGCD.bsc-ccomp-out.expected.win
 } else {
     set pathsep ":"
+    set expected_win ""
+
+    # Make one unreadable (Bug 1010); Windows cannot revoke read access
+    # via chmod, so the S0088 warning is exercised only elsewhere
+    chmod {u-r} libdir1/mkGCD.ba
 }
 
 # Try linking with three .ba files in the path
@@ -30,7 +33,11 @@ set pvalue "libdir1${pathsep}+${pathsep}libdir2"
 link_objects_pass {} mkTbGCD "-p [list $pvalue]"
 
 # Check that we get warnings (S0088, S0089)
-compare_file mkTbGCD.bsc-ccomp-out
+if { [string equal $expected_win ""] } {
+    compare_file mkTbGCD.bsc-ccomp-out
+} else {
+    compare_file mkTbGCD.bsc-ccomp-out $expected_win
+}
 
 }
 
