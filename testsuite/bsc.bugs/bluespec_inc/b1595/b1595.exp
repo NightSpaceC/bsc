@@ -24,7 +24,10 @@ if { [string match *mingw* $target_triplet] } {
 }
 
 # Try linking with three .ba files in the path
-link_objects_pass {} mkTbGCD {-p libdir1:$pathsep:libdir2}
+# "+" is the placeholder for the default path; [list] keeps the ';'
+# separator brace-quoted through the harness's re-evaluation
+set pvalue "libdir1${pathsep}+${pathsep}libdir2"
+link_objects_pass {} mkTbGCD "-p [list $pvalue]"
 
 # Check that we get warnings (S0088, S0089)
 compare_file mkTbGCD.bsc-ccomp-out
