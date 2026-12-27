@@ -1820,25 +1820,38 @@ cxxLink errh flags toplevel names creation_time = do
     -- Write a script to execute bluesim.tcl with the shared-lib file argument
     let bluesim_cmd = "$BLUESPECDIR/tcllib/bluespec/bluesim.tcl"
         -- the model library suffix must match "soSuffix" (see FileNameUtil.hs)
-        so_arg = case getBinFmtType of { PE -> "$0.dll"; _ -> "$0.so" }
+        -- On Windows, $0 can arrive in POSIX form (e.g. /d/BSC/...) when the
+        -- wrapper is invoked from MSYS environments or the testsuite harness,
+        -- and the native loader cannot open such paths; convert it with
+        -- cygpath when available (falling back to $0 as-is, so relative
+        -- invocations like ./model.cexe keep working).
+        so_file_lines =
+            case getBinFmtType of
+            { PE -> [ "so_file=`cygpath -m \"$0\" 2>/dev/null` || so_file=\"$0\""
+                    , "so_file=\"$so_file.dll\""
+                    ]
+            ; _  -> []
+            }
+        so_arg = case getBinFmtType of { PE -> "$so_file"; _ -> "$0.so" }
         (TimeInfo _ (TOD t _)) = creation_time
         time_flags = if (timeStamps flags)
                      then [ "--creation_time", show t]
                      else []
     writeFileCatch errh outFile $
-                   unlines [ "#!/bin/sh"
-                           , ""
-                           , "BLUESPECDIR=`echo 'puts $env(BLUESPECDIR)' | bluetcl`"
-                           , ""
-                           , "for arg in $@"
-                           , "do"
-                           , "  if (test \"$arg\" = \"-h\")"
-                           , "  then"
-                           , "    " ++ (unwords ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`", "-h"])
-                           , "  fi"
-                           , "done"
-                           , unwords $ ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`"] ++ time_flags ++ ["\"$@\""]
-                           ]
+                   unlines ( [ "#!/bin/sh"
+                             , ""
+                             , "BLUESPECDIR=`echo 'puts $env(BLUESPECDIR)' | bluetcl`"
+                             ] ++ so_file_lines ++ [
+                             ""
+                             , "for arg in $@"
+                             , "do"
+                             , "  if (test \"$arg\" = \"-h\")"
+                             , "  then"
+                             , "    " ++ (unwords ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`", "-h"])
+                             , "  fi"
+                             , "done"
+                             , unwords $ ["exec", bluesim_cmd, so_arg, toplevel, "--script_name", "`basename $0`"] ++ time_flags ++ ["\"$@\""]
+                             ])
 #ifndef mingw32_HOST_OS
     -- preserve the source file's permission bits and add the
     -- executable bits; Windows has no mode bits (and the file is a
