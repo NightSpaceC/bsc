@@ -31,6 +31,17 @@ STP_BUILD_DIR = $(CURDIR)/build
 STP_INSTALL_DIR = $(CURDIR)/stp-inst
 STP_DEP_DIR = $(CURDIR)/deps
 
+## On Windows, the paths above come out in POSIX form (/d/BSC/...) and the
+## native CMake cannot resolve them. Normalize with cygpath -m (the MSYS
+## tools below accept drive-letter paths, so no conversion back is needed).
+ifeq ($(OSTYPE), Cygwin)
+  to_native = $(shell cygpath -m "$(1)" 2>/dev/null || echo "$(1)")
+  STP_SRC_DIR := $(call to_native,$(STP_SRC_DIR))
+  STP_BUILD_DIR := $(call to_native,$(STP_BUILD_DIR))
+  STP_INSTALL_DIR := $(call to_native,$(STP_INSTALL_DIR))
+  STP_DEP_DIR := $(call to_native,$(STP_DEP_DIR))
+endif
+
 all: install
 
 install:
