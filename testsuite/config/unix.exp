@@ -1010,7 +1010,10 @@ proc fix_searchpath_opts { opts } {
     set prev_p 0
     foreach tok $opts {
         if { $prev_p && ![regexp {^[A-Za-z]:} $tok] } {
-            set tok [string map {: ;} $tok]
+            # Quote the rewritten value: the command line is later re-evaluated
+            # as a Tcl script (see exec_with_log), where a bare ';' would be
+            # taken as a command separator.
+            set tok "\"[string map {: ;} $tok]\""
         }
         set prev_p [expr {$tok eq "-p"}]
         lappend out $tok
