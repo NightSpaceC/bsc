@@ -15,6 +15,7 @@ testrun.html
 # C/C++ objects
 *.o
 *.so
+*.dll
 
 # Generated code for imported C
 imported_BDPI_functions.h
@@ -47,8 +48,11 @@ module_*.cxx
 
 # Captured or processed output
 *.out
+*.out.normalized
 *-out
+*-out.normalized
 *.filtered
+*.filtered.normalized
 *.sorted
 *.post-m4
 *.sched

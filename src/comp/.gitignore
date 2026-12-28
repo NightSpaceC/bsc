@@ -10,14 +10,23 @@ rts_hooks*.o
 
 # Ignore the generated executables
 bsc
+bsc.exe
 bluetcl
+bluetcl.exe
 bluewish
+bluewish.exe
 dumpbo
+dumpbo.exe
 dumpba
+dumpba.exe
 bsc2bsv
+bsc2bsv.exe
 bsv2bsc
+bsv2bsc.exe
 showrules
+showrules.exe
 vcdcheck
+vcdcheck.exe
 
 # Ignore TAGS files
 TAGS
