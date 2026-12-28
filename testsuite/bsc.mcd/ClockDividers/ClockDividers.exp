@@ -7,12 +7,14 @@ proc test_veri { top } {
 	"$top" {} {-no-inline-reg} "sys$top.v.out.expected"
     copy "$top.bi" "$top.bi.no-inline-reg"
     copy "$top.bo" "$top.bo.no-inline-reg"
+    if { $vtest == 1 } {
     copy "$top.bsv.bsc-vcomp-out" "$top.bsv.bsc-vcomp-out.no-inline-reg"
     copy "sys$top.bsc-vcomp-out" "sys$top.bsc-vcomp-out.no-inline-reg"
     copy "sys$top.v" "sys$top.v.no-inline-reg"
     copy "sys$top.vexe" "sys$top.vexe.no-inline-reg"
     copy "sys$top.v.out" "sys$top.v.out.no-inline-reg"
     copy "sys$top.v.out.diff-out" "sys$top.v.out.diff-out.no-inline-reg"
+    }
     erase "$top.bi"
     erase "$top.bo"
 
@@ -21,12 +23,14 @@ proc test_veri { top } {
 	"$top" {} {-inline-reg} "sys$top.v.out.expected"
     copy "$top.bi" "$top.bi.inline-reg"
     copy "$top.bo" "$top.bo.inline-reg"
+    if { $vtest == 1 } {
     copy "$top.bsv.bsc-vcomp-out" "$top.bsv.bsc-vcomp-out.inline-reg"
     copy "sys$top.bsc-vcomp-out" "sys$top.bsc-vcomp-out.inline-reg"
     copy "sys$top.v" "sys$top.v.inline-reg"
     copy "sys$top.vexe" "sys$top.vexe.inline-reg"
     copy "sys$top.v.out" "sys$top.v.out.inline-reg"
     copy "sys$top.v.out.diff-out" "sys$top.v.out.diff-out.inline-reg"
+    }
     erase "$top.bi"
     erase "$top.bo"
 }

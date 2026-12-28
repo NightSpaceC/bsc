@@ -17,15 +17,18 @@ proc testSize { sz } {
 	{} {-no-inline-creg} "sysTestCRegU${sz}.v.out.expected"
 
     proc move_test_output { tname } {
-	# Move the compile stage output
-	move "${tname}.bsv.bsc-vcomp-out" "${tname}_NoInline.bsv.bsc-vcomp-out"
-	move "sys${tname}.v" "sys${tname}_NoInline.v"
-	# Move the link stage output
-	move "sys${tname}.bsc-vcomp-out" "sys${tname}_NoInline.bsc-vcomp-out"
-	move "sys${tname}.vexe" "sys${tname}_NoInline.vexe"
-	# Move the sim stage output
-	move "sys${tname}.v.out" "sys${tname}_NoInline.v.out"
-	move "sys${tname}.v-vcd.out" "sys${tname}_NoInline.v-vcd.out"
+	# everything moved here is a Verilog-backend artifact
+	if { $vtest == 1 } {
+	    # Move the compile stage output
+	    move "${tname}.bsv.bsc-vcomp-out" "${tname}_NoInline.bsv.bsc-vcomp-out"
+	    move "sys${tname}.v" "sys${tname}_NoInline.v"
+	    # Move the link stage output
+	    move "sys${tname}.bsc-vcomp-out" "sys${tname}_NoInline.bsc-vcomp-out"
+	    move "sys${tname}.vexe" "sys${tname}_NoInline.vexe"
+	    # Move the sim stage output
+	    move "sys${tname}.v.out" "sys${tname}_NoInline.v.out"
+	    move "sys${tname}.v-vcd.out" "sys${tname}_NoInline.v-vcd.out"
+	}
     }
 
     move_test_output $ntest
