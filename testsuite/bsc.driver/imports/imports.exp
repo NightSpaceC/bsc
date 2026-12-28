@@ -70,6 +70,11 @@ compare_file DupTop.bsv.bsc-out
 # -----
 # Bug 1010: Warn if a file exists in the path but is unreadable
 
+# On Windows (NTFS), chmod cannot make a file unreadable, so the
+# scenario of this test (an existing but unreadable file, warning S0088)
+# cannot be constructed; skip this test on mingw targets.
+if { ! [string match *mingw* $target_triplet] } {
+
 # Make the libs unreadable
 chmod {u-r} libdir1/DupPkg.bo
 chmod {u-r} libdir2/DupPkg.bo
@@ -83,6 +88,8 @@ compile_pass UnreadableTop.bsv {-p libdir1:+:libdir2} 1
 # and that all duplicates are mentioned
 # (this also confirms that "depend" was not used)
 compare_file UnreadableTop.bsv.bsc-out
+
+}
 
 # -----
 # Bug 1595: Error if a bo file does not contain the expected package
