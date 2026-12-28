@@ -1,9 +1,14 @@
 NoSplitIfNested.bs.noexpandif.atsexpand.expected
+NoSplitIfNested.bs.noexpandif.atsexpand.normalized
 SplitIfNested.bs.expandif.atsexpand.expected
+SplitIfNested.bs.expandif.atsexpand.normalized
 bsc.help.out.expected.post-m4-stage1
 bsc.path_dup_bdir.out.expected.post-m4-stage1
+bsc.path_dup_bdir.out.expected.post-m4.win
 bsc.path_dup_no_bdir.out.expected.post-m4-stage1
+bsc.path_dup_no_bdir.out.expected.post-m4.win
 bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4-stage1
+bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4.win
 incfiles/
 srcfiles/
 directc_sysGCD.sft
