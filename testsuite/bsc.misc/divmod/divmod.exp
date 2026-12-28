@@ -9,10 +9,30 @@ test_c_veri_bsv_modules_options DivModWide {} "-no-use-negate" sysDivModWide.out
 
 set fpe [list SIGFPE 8 136]
 
+# On Windows there is no SIGFPE: the wide path calls raise(SIGFPE),
+# which the UCRT turns into an abort (exit status 3), while the native
+# div instruction dies with an unhandled SEH exception (exit status
+# 127).  The exact status is a CRT detail, so accept any nonzero
+# result -- the test only wants "some failure".
+proc sim_fails { sim } {
+    global ctest
+    if { $ctest == 1 } {
+        set status [get_exec_status [sim_output_int $sim]]
+        incr_stat "sim_output"
+        if { $status == 0 } {
+            fail "Bluesim simulation `$sim' exited successfully (expected a failure)"
+        } else {
+            pass "Bluesim simulation `$sim' fails (exit status $status)"
+        }
+    }
+}
+
 # Test that divide-by-zero produces some failure in Bluesim
 compile_object_pass DivideByZero.bsv sysDivideByZero
 link_objects_pass sysDivideByZero sysDivideByZero
-if { [lsearch -exact -nocase {aarch64 arm64} [which_mach]] != -1 } {
+if { [string match *mingw* $target_triplet] } {
+    sim_fails sysDivideByZero
+} elseif { [lsearch -exact -nocase {aarch64 arm64} [which_mach]] != -1 } {
     # This is an expected bug (GitHub #688)
     sim_output_status sysDivideByZero 0
 } else {
@@ -25,7 +45,11 @@ test_veri_only_bsv DivideByZero sysDivideByZero.v.out.expected
 # Test that divide-by-zero produces some failure in Bluesim
 compile_object_pass DivideByZeroWide.bsv sysDivideByZeroWide
 link_objects_pass sysDivideByZeroWide sysDivideByZeroWide
-sim_output_status sysDivideByZeroWide $fpe
+if { [string match *mingw* $target_triplet] } {
+    sim_fails sysDivideByZeroWide
+} else {
+    sim_output_status sysDivideByZeroWide $fpe
+}
 
 # In Verilog it silently produces x's
 test_veri_only_bsv DivideByZeroWide sysDivideByZeroWide.v.out.expected
