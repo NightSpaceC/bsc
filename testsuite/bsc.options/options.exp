@@ -229,23 +229,52 @@ proc do_m4 { outfile } {
     m4_process "-DHERE=$here" $outfile.post-m4-stage1 $outfile.post-m4
 }
 
-do_m4 bsc.path_dup_no_bdir.out.expected
+# On Windows, ':' is not the search path separator, so the Unix-style
+# -p values below are treated as (invalid) single directory names and
+# produce S0091 instead of the S0073 duplicate reports; compare against
+# Windows-specific expected files there.
+if { [string match *mingw* $target_triplet] } {
+    m4_process "-DBLUESPECDIR=$bsdir" \
+        bsc.path_dup_no_bdir.out.expected.win \
+        bsc.path_dup_no_bdir.out.expected.post-m4.win
 
-test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo} \
-    bsc.path_dup_no_bdir.out bsc.path_dup_no_bdir.out.expected.post-m4
+    test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo} \
+        bsc.path_dup_no_bdir.out bsc.path_dup_no_bdir.out.expected.post-m4.win
 
-do_m4 bsc.path_dup_bdir.out.expected
+    m4_process "-DBLUESPECDIR=$bsdir" \
+        bsc.path_dup_bdir.out.expected.win \
+        bsc.path_dup_bdir.out.expected.post-m4.win
 
-test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo -bdir bar} \
-    bsc.path_dup_bdir.out bsc.path_dup_bdir.out.expected.post-m4
+    test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo -bdir bar} \
+        bsc.path_dup_bdir.out bsc.path_dup_bdir.out.expected.post-m4.win
 
-# Test when the dirs are not identical, but have the same canonical form
+    # Test when the dirs are not identical, but have the same canonical form
+    m4_process "-DBLUESPECDIR=$bsdir" \
+        bsc.path_nonidentical_dup_no_bdir.out.expected.win \
+        bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4.win
 
-do_m4 bsc.path_nonidentical_dup_no_bdir.out.expected
+    test_basic_options {-print-flags -p foo:foo/:./foo:bar/../foo:./foo/../foo:baz:./baz:./baz/bar/../../foo/} \
+        bsc.path_nonidentical_dup_no_bdir.out \
+        bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4.win
+} else {
+    do_m4 bsc.path_dup_no_bdir.out.expected
 
-test_basic_options {-print-flags -p foo:foo/:./foo:bar/../foo:./foo/../foo:baz:./baz:./baz/bar/../../foo/} \
-    bsc.path_nonidentical_dup_no_bdir.out \
-    bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4
+    test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo} \
+        bsc.path_dup_no_bdir.out bsc.path_dup_no_bdir.out.expected.post-m4
+
+    do_m4 bsc.path_dup_bdir.out.expected
+
+    test_basic_options {-print-flags -p foo::foo:bar:foo:baz:baz:foo -bdir bar} \
+        bsc.path_dup_bdir.out bsc.path_dup_bdir.out.expected.post-m4
+
+    # Test when the dirs are not identical, but have the same canonical form
+
+    do_m4 bsc.path_nonidentical_dup_no_bdir.out.expected
+
+    test_basic_options {-print-flags -p foo:foo/:./foo:bar/../foo:./foo/../foo:baz:./baz:./baz/bar/../../foo/} \
+        bsc.path_nonidentical_dup_no_bdir.out \
+        bsc.path_nonidentical_dup_no_bdir.out.expected.post-m4
+}
 
 
 ###########

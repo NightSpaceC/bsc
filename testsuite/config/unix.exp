@@ -2385,14 +2385,17 @@ proc compare_file_core { filename expected output } {
     set ignore_pattern [format "-I \"SystemC\" -I \"dumpfile parameter\"" ]
 
 
-    # On Windows, the simulation shared library is named "<sim>.cexe.dll";
-    # normalize the actual output to the ".cexe.so" spelling used in the
-    # expected files, so the comparison stays byte-exact on other platforms.
+    # On Windows, the simulation shared library is named "<sim>.cexe.dll"
+    # and the compiler is invoked as "bsc.exe"; normalize the actual output
+    # to the ".cexe.so" / "bsc" spellings used in the expected files, so
+    # the comparison stays byte-exact on other platforms.
     global target_triplet
     set cmp_file $filename
     if { [string match *mingw* $target_triplet] } {
         set norm_file "$filename.normalized"
         sed $filename $norm_file "s/\\.cexe\\.dll/.cexe.so/g"
+        sed $norm_file "$norm_file.2" "s/bsc\\.exe/bsc/g"
+        file rename -force "$norm_file.2" "$norm_file"
         set cmp_file $norm_file
     }
 

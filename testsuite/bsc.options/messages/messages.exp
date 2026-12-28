@@ -1,31 +1,26 @@
 
 # ----------
 
-# On Windows the compiler is invoked as "bsc.exe", which shows up in the
-# echoed command line of -print-flags; normalize it to the "bsc" spelling
-# used by the expected files, so the comparison stays byte-exact elsewhere.
-proc normalize_argv0 { output } {
-    global target_triplet
-    if { [string match *mingw* $target_triplet] } {
-        sed $output $output.norm "s/bsc\\.exe/bsc/g"
-        move $output.norm $output
-    }
-}
-
 # Test that multiple calls to -suppress-warnings are combined
 # and test that NONE clears the current list
 #
 m4_process "-DBLUESPECDIR=$bsdir" flag-test.out.expected flag-test.out.expected.post-m4
-gen_basic_output {-print-flags -suppress-warnings G0001:G0002 -suppress-warnings NONE -suppress-warnings T1234:T0001 -suppress-warnings T0002:T0003:T0001} flag-test.out
-normalize_argv0 flag-test.out
-compare_file flag-test.out flag-test.out.expected.post-m4
+test_basic_options \
+    {-print-flags \
+     -suppress-warnings G0001:G0002 -suppress-warnings NONE \
+     -suppress-warnings T1234:T0001 \
+	 -suppress-warnings T0002:T0003:T0001} \
+    flag-test.out flag-test.out.expected.post-m4
 
 # Test that warnings mentioned before or after ALL are irrelevant
 #
 m4_process "-DBLUESPECDIR=$bsdir" flag-test2.out.expected flag-test2.out.expected.post-m4
-gen_basic_output {-print-flags -suppress-warnings G0001:G0002 -suppress-warnings ALL -suppress-warnings T1234:T0001 -suppress-warnings T0002:T0003:T0001} flag-test2.out
-normalize_argv0 flag-test2.out
-compare_file flag-test2.out flag-test2.out.expected.post-m4
+test_basic_options \
+    {-print-flags \
+     -suppress-warnings G0001:G0002 -suppress-warnings ALL \
+     -suppress-warnings T1234:T0001 \
+	 -suppress-warnings T0002:T0003:T0001} \
+    flag-test2.out flag-test2.out.expected.post-m4
 
 # Test that invalid strings are rejected
 # (Must be a letter followed by four digits)
