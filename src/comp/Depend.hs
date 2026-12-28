@@ -3,19 +3,21 @@ module Depend(chkDeps, parseFile, chkParse, doCPP, genDepend, genFileDepend,
               outlaw_sv_kws_as_classic_ids) where
 
 import Data.Maybe(isJust)
-import Data.List(nub)
+import Data.Char(isDigit, isSpace)
+import Data.List(isPrefixOf, nub)
 import Control.Monad(when)
-import System.Process(system)
+import System.Process(readProcessWithExitCode)
 import System.Exit(ExitCode(..))
 import System.Directory(getModificationTime, getCurrentDirectory)
 import System.Time -- XXX: in old-time package
+import System.IO(hPutStr, stderr)
 import System.IO.Error(ioeGetErrorType)
 import GHC.IO.Exception(IOErrorType(..))
 import Data.Time.Clock.POSIX(utcTimeToPOSIXSeconds)
 import qualified Control.Exception as CE
 import qualified Data.Map as DM
 
-import TmpNam(tmpNam, localTmpNam)
+import TmpNam(localTmpNam)
 import SCC(tsort)
 import Flags
 import Backend
@@ -27,7 +29,7 @@ import PFPrint
 import FStringCompat
 import Lex
 import Parse
-import FileNameUtil(hasDotSuf, dropSuf, baseName, dirName,
+import FileNameUtil(hasDotSuf, dropSuf, baseName, dirName, dosSlash,
                     bscSrcSuffix, bsvSrcSuffix, binSuffix,
                     mkAName, mkVName, mkVPIHName, mkVPICName,
                     createEncodedFullFilePath)
@@ -305,41 +307,64 @@ doCPP :: ErrorHandle -> Flags -> String -> IO String
 doCPP errh flags name =
     if cpp flags
     then do
-        tempName <- tmpNam
         topNameRoot <- localTmpNam
         let topName = topNameRoot ++ ".c"
-            tmpNameOut = tempName ++ ".out"
         writeFileCatch errh topName ("#include \""++name++"\"\n")
         comp <- getEnvDef "CC" dfltCCompile
 
-{- If the compiler specified in the CC environment variable has a
-spaces in its name, for example CC="/usr/local/my c compiler/bin/cc",
-then this will fail.  You need to properly quote the spaces.  As a
-side effect, (and in fact, this was the reason why), if you include
-flags in the CC variable, for example CC="cc -g", then it will work.
+{- The CC environment variable may include flags, for example
+CC="cc -g"; the value is split on whitespace, so a path with spaces in
+it cannot be used as CC.  (The previous implementation ran the value
+through a shell, which allowed quoted paths, but made the quoting of
+arguments and redirection platform-dependent.)
+
+The preprocessor output is captured directly instead of redirecting to
+a temp file, so no shell is involved.
 -}
 
-        let backend_def = case backend flags of
+        let (comp0, comp_args) = case words comp of
+                                   (c:as) -> (c, as)
+                                   [] -> (comp, [])
+            backend_def = case backend flags of
                             Just Bluesim -> ["-D__GENC__"]
                             Just Verilog -> ["-D__GENVERILOG__"]
                             Nothing -> []
-            cmd = unwords ([comp] ++ backend_def ++
-                           ["-D__BSC__", "-E", "-nostdinc", "-traditional"] ++
-                           -- the show function quotes things
-                           (map show (cppFlags flags))
-                           ++ [ topName, ">", tmpNameOut])
-        when (verbose flags) $ putStrLn ("exec: " ++ cmd)
-        rc <- system cmd
+            args = comp_args ++ backend_def ++
+                   ["-D__BSC__", "-E", "-nostdinc", "-traditional"] ++
+                   (cppFlags flags) ++ [topName]
+        when (verbose flags) $ putStrLn ("exec: " ++ unwords (comp0:args))
+        (rc, out, cpp_err) <- readProcessWithExitCode comp0 args ""
+        -- pass through whatever cpp wrote on stderr (warnings, etc.)
+        hPutStr stderr cpp_err
+        removeFileCatch errh topName
         case rc of
          ExitSuccess -> do
-                file <- readFileCatch errh noPosition tmpNameOut
-                removeFileCatch errh topName
-                removeFileCatch errh tmpNameOut
-                return file
-         ExitFailure n -> do
-                removeFileCatch errh topName
-                removeFileCatch errh tmpNameOut
-                exitFailWith errh n
+                -- Clang canonicalizes paths when resolving includes, so the
+                -- "///" encoding of the pwd (see FileNameUtil) is lost in the
+                -- line markers of resolved includes; restore it, so that
+                -- error messages can recover the relative path.
+                pwd <- getCurrentDirectory
+                let pwd' = dosSlash pwd
+                    fixLine lin =
+                        case lin of
+                          '#' : ln1 ->
+                            let (sp1, ln2) = span isSpace ln1
+                                (ns, ln3) = span isDigit ln2
+                                (sp2, ln4) = span isSpace ln3
+                            in case ln4 of
+                               '"' : body
+                                 | (fn, ln5) <- span (/= '"') body
+                                 , '"' : tail5 <- ln5
+                                 , pwd' `isPrefixOf` fn
+                                 , addr <- drop (length pwd') fn
+                                 , not (isPrefixOf "///" addr)
+                                 , '/' : rel <- addr
+                                 -> '#' : sp1 ++ ns ++ sp2 ++ '"' :
+                                           (pwd' ++ "///" ++ rel) ++ '"' : tail5
+                               _ -> lin
+                          _ -> lin
+                return (unlines (map fixLine (lines out)))
+         ExitFailure n -> exitFailWith errh n
     else readFileCatch errh noPosition name
 
 -- Parse a file: run CPP, dump CPP output, parse, check name, dump CSyntax, stats

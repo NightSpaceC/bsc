@@ -1014,6 +1014,18 @@ proc fix_searchpath_opts { opts } {
             # as a Tcl script (see exec_with_log), where a bare ';' would be
             # taken as a command separator.
             set tok "\"[string map {: ;} $tok]\""
+        } elseif { [regexp {[" ;]} $tok] } {
+            # Parsing $opts as a list (the foreach above) consumed the
+            # backslash escapes in the option, so a token containing spaces
+            # or quotes (e.g. a -D with a quoted value) no longer survives
+            # the re-evaluation in exec_with_log: the spaces would be split
+            # on.  Re-emit such tokens as braced words, which protect their
+            # content through the re-evaluation.  (Tokens with unbalanced
+            # braces can't be braced safely; leave them unchanged, since
+            # they would not have survived the re-evaluation anyway.)
+            if { [regexp -all "\{" $tok] == [regexp -all "\}" $tok] } {
+                set tok "{$tok}"
+            }
         }
         set prev_p [expr {$tok eq "-p"}]
         lappend out $tok
