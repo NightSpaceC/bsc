@@ -2263,13 +2263,14 @@ proc compile_verilog_schedule_fail_bug { source { module "" } { bug "" } {option
 
 
 proc files_exist { filenames } {
+    global srcdir
     global subdir
 
     incr_stat "files_exist"
 
     set failedfile ""
     foreach filename $filenames {
-        set fullname [join [concat $subdir $filename] "/" ]
+        set fullname [file join $srcdir $subdir $filename ]
         if {![file exists $fullname] || ![file isfile $fullname]} {
             set failedfile $filename
             break
@@ -2499,7 +2500,7 @@ proc find_n_strings { filename string expcount } {
 
     incr_stat "find_n_strings"
 
-    set afile [join [concat $subdir $filename] "/" ]
+    set afile [file join $srcdir $subdir $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2526,7 +2527,7 @@ proc string_occurs { filename string } {
 
     incr_stat "string_occurs"
 
-    set afile [join [concat $subdir $filename] "/" ]
+    set afile [file join $srcdir $subdir $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2553,7 +2554,7 @@ proc string_does_not_occur { filename string } {
 
     incr_stat "string_does_not_occur"
 
-    set afile [join [concat $subdir $filename] "/" ]
+    set afile [file join $srcdir $subdir $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2614,7 +2615,7 @@ proc find_regexp_int { filename string exact_count {expfind 1} {expbug 0} {bug "
 
     incr_stat "find_regexp"
 
-    set filename [join [concat $subdir $filename] "/" ]
+    set filename [file join $srcdir $subdir $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing find_regexp -- could not open `$filename'"
@@ -2672,7 +2673,7 @@ proc regexp_match { filename str } {
 
     incr_stat "regexp_match"
 
-    set filename [join [concat $subdir $filename] "/" ]
+    set filename [file join $srcdir $subdir $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing regexp_match -- could not open `$filename'"
@@ -3324,7 +3325,7 @@ proc find_n_emsg { filename errkind tag expcount } {
 
     incr_stat "find_n_emsg"
 
-    set filename [join [concat $subdir $filename] "/" ]
+    set filename [file join $srcdir $subdir $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing find_n_emsg -- could not open `$filename'"
@@ -3380,7 +3381,7 @@ proc no_warnings { filename } {
 
     incr_stat "no_warnings"
 
-    set filename [join [concat $subdir $filename] "/" ]
+    set filename [file join $srcdir $subdir $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing no_warnings -- could not open `$filename'"
