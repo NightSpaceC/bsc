@@ -125,14 +125,31 @@ instance ToString Char where
         '\\' -> "\\\\"
         '"' -> "\\\""        -- backslash double-quote
         _ | n < 0 ||
-            n > 0x100 -> internalError ("quoting a character value " ++ show n)
-        _ | n < 0x20 || n >= 0x7F ->
+            n > 0x10FFFF -> internalError ("quoting a character value " ++ show n)
+        _ | n < 0x20 || (n >= 0x7F && n < 0x100) ->
             [ '\\', intToDigit highest, intToDigit middle, intToDigit lowest ]
-        _ -> [a]
+        -- Chars above 0xFF cannot originate from BSV byte strings; treat
+        -- them as Unicode and emit their UTF-8 bytes as octal escapes so
+        -- the generated source stays ASCII.
+        _ -> concatMap octal_escape (utf8_bytes n)
       where
         n = fromEnum a
+        utf8_bytes m
+          | m < 0x100   = [m]
+          | m < 0x800   = [ 0xC0 + m `div` 0x40
+                          , 0x80 + m `mod` 0x40 ]
+          | m < 0x10000 = [ 0xE0 + m `div` 0x1000
+                          , 0x80 + (m `div` 0x40) `mod` 0x40
+                          , 0x80 + m `mod` 0x40 ]
+          | otherwise   = [ 0xF0 + m `div` 0x40000
+                          , 0x80 + (m `div` 0x1000) `mod` 0x40
+                          , 0x80 + (m `div` 0x40) `mod` 0x40
+                          , 0x80 + m `mod` 0x40 ]
         (top2, lowest) = quotRem n 8
         (highest, middle) = quotRem top2 8
+        octal_escape b = [ '\\', intToDigit h, intToDigit m, intToDigit l ]
+          where (q, l) = quotRem b 8
+                (h, m) = quotRem q 8
 
 instance ToString String where
     itos a = internalError "itos applied to string" ++ show a
