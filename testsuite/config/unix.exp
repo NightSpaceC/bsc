@@ -69,6 +69,26 @@ proc absolute {fpath} {
     return [file normalize $fpath]
 }
 
+# The directory that runtest was invoked from.  This file is sourced
+# before any test runs, so this snapshot is the $srcdir that $subdir
+# is relative to.
+set test_dir_root [file normalize [pwd]]
+
+# Return the directory of the test currently being run.  DejaGnu >= 1.6.3
+# changes into this directory before sourcing each .exp, while older
+# versions leave the invocation directory unchanged; the procs in this
+# file used to resolve $srcdir (".") at call time, which breaks under
+# the former (e.g. .../bsv/bsv).  The test directory is always the
+# invocation directory joined with $subdir, so compute it from the
+# snapshot instead.
+
+proc test_dir {} {
+    global subdir
+    global test_dir_root
+    return [file join $test_dir_root $subdir]
+}
+
+
 
 proc time_file {} {
     global outdir;
@@ -558,8 +578,8 @@ proc get_test_config_dir {} {
 proc touch { file } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     after 1000
     # If the file doesn't exist, create it
     close [open $file a]
@@ -572,8 +592,8 @@ proc touch { file } {
 proc glob_pattern { file } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set r [glob -nocomplain $file]
     cd $here
     return $r
@@ -583,8 +603,8 @@ proc glob_pattern { file } {
 proc erase { file } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     if {[file exists $file]} then {
         file delete $file
@@ -598,8 +618,8 @@ proc erase { file } {
 proc erase_many { pattern } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     # Prior to Tcl 8.6, 'file delete' will error if no pathname is given
     set files [glob -nocomplain $pattern]
@@ -614,8 +634,8 @@ proc erase_many { pattern } {
 proc copy { file1 file2 } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     if {[file exists $file1]} then {
          file copy -force $file1 $file2
@@ -629,8 +649,8 @@ proc copy { file1 file2 } {
 proc move { file1 file2 } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     if {[file exists $file1]} then {
          file rename -force $file1 $file2
@@ -643,8 +663,8 @@ proc move { file1 file2 } {
 proc mkdir { dir { mode "" } } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     file mkdir $dir
     if { ! [string equal $mode ""] } {
         file attributes $dir -permissions $mode
@@ -656,8 +676,8 @@ proc mkdir { dir { mode "" } } {
 proc nukedir { dir } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     file delete -force $dir
     cd $here
 }
@@ -665,8 +685,8 @@ proc nukedir { dir } {
 proc chmod { mode fname } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     catch "exec chmod $mode $fname"
     cd $here
 }
@@ -675,8 +695,8 @@ proc chmod { mode fname } {
 proc grep { file out_file pattern {options ""} } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     if {$options == ""} {
         set status [catch "exec grep \"$pattern\" $file > $out_file"]
     } else {
@@ -690,8 +710,8 @@ proc grep { file out_file pattern {options ""} } {
 proc awk { file out_file program } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set status [catch "exec awk $program $file > $out_file"]
     cd $here
     return $status
@@ -701,8 +721,8 @@ proc awk { file out_file program } {
 proc perl { program file out_file  } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set status [catch "exec perl -C $program $file > $out_file"]
     cd $here
     return $status
@@ -712,8 +732,8 @@ proc perl { program file out_file  } {
 proc sort { file out_file {options ""} } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set status [catch "exec sort $options $file > $out_file"]
     cd $here
     return $status
@@ -724,8 +744,8 @@ proc sed { file out_file {bre_options ""} {ere_options ""} } {
     global srcdir
     global subdir
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     # GNU sed uses -r to turn on extended regexp, while BSD sed uses -E.
     # BSD sed also doesn't allow mixed regexp types on the command line,
@@ -752,8 +772,8 @@ proc sed { file out_file {bre_options ""} {ere_options ""} } {
 proc head { file out_file {options ""} } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     if {$options == ""} {
         set status [catch "exec head $file > $out_file"]
     } else {
@@ -767,8 +787,8 @@ proc head { file out_file {options ""} } {
 proc tail { file out_file {options ""} } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     if {$options == ""} {
         set status [catch "exec tail $file > $out_file"]
     } else {
@@ -878,8 +898,8 @@ proc exit_status { cmd expected_status logfile } {
     global subdir
     global lasterr
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     timestamp_enter
     verbose -log "Executing (via exit_status): $cmd >& $logfile" 2
@@ -907,8 +927,8 @@ proc m4_process { m4_options infile outfile } {
     global srcdir
     global subdir
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     verbose -log "Generating expected output"
 #    set status [exec_with_log "m4_process" "m4 $m4_options $infile > $outfile"]
@@ -1059,8 +1079,8 @@ proc gen_basic_output { options output } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set status [exec_with_log "gen_basic_output" "$bsc $options >& $output" 2]
     cd $here
@@ -1102,9 +1122,9 @@ proc bsc_compile { source {options ""} {nodeps 0} } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_output_name $source]
     set bsc_compile_options "-no-show-timestamps -no-show-version"
     if { ! $nodeps } {
@@ -1126,8 +1146,8 @@ proc dumpbo {source} {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_dumpbo_output_name $source]
     set cmd "$dumpbo $source >& $output"
@@ -1146,8 +1166,8 @@ proc dumpbi {source} {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_dumpbi_output_name $source]
     set cmd "$dumpbo -bi $source >& $output"
@@ -1166,8 +1186,8 @@ proc dumpba {source} {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_dumpba_output_name $source]
     set cmd "$dumpba $source >& $output"
@@ -1186,8 +1206,8 @@ proc vcdcheck {source options} {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_vcdcheck_output_name $source]
     set cmd "$vcdcheck $options $source >& $output"
@@ -1205,8 +1225,8 @@ proc bsc2bsv {source} {
     global srcdir
     global subdir
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_bsc2bsv_output_name $source]
     set cmd "$bsc2bsv $source >& $output"
@@ -1228,9 +1248,9 @@ proc bsc_compile_to_object { source { module ""} { options "" } } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_ccomp_output_name $source]
 
     set c_comp_options "-no-show-timestamps -no-show-version -u -sim"
@@ -1256,9 +1276,9 @@ proc bsc_link_objects { objects toplevel { options "" } } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_ccomp_output_name $toplevel]
     set exefile [make_cexe_name $toplevel ]
 
@@ -1292,9 +1312,9 @@ proc bsc_compile_verilog { source { module "" } { options "" } } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_vcomp_output_name $source]
 
     set v_comp_options "-no-show-timestamps -no-show-version -u -verilog"
@@ -1319,9 +1339,9 @@ proc bsc_compile_synthesize_verilog { source { module "" } { options "" } } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_vcomp_syn_output_name $source]
     # don't use -u, we want to force compilation to happen
     set v_comp_options "-no-show-timestamps -no-show-version -synthesize -verilog "
@@ -1346,9 +1366,9 @@ proc bsc_compile_verilog_dump_schedule { source { module "" } { options "" } } {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
+    set here [test_dir]
     set bsc_path [file join $here $bsc]
-    cd [file join $here $subdir]
+    cd $here
     set output [make_bsc_sched_output_name $source]
 
     set v_comp_options "-no-show-timestamps -no-show-version -u -resource-simple -show-schedule -dschedule -dresources -dvschedinfo -verilog"
@@ -1378,9 +1398,9 @@ proc bsc_create_systemc_objects { objects toplevel { options "" } } {
     if { $systemctest == 1 } {
         bsc_initialize
 
-        set here [absolute $srcdir]
+        set here [test_dir]
         set bsc_path [file join $here $bsc]
-        cd [file join $here $subdir]
+        cd $here
         set output [make_bsc_ccomp_output_name $toplevel]
 
         set cxx_options "-Xc++ \"-I$systemc_inc\""
@@ -1416,8 +1436,8 @@ proc build_systemc_executable { exe sysc_srcs bsim_top_mods { bsim_other_mods ""
     if { $systemctest == 1 } {
         bsc_initialize
 
-        set here [absolute $srcdir]
-        cd [file join $here $subdir]
+        set here [test_dir]
+        cd $here
 
         set output [make_cxx_comp_output_name $exe]
         set scexe [make_syscexe_name $exe]
@@ -1488,12 +1508,12 @@ proc run_systemc_executable { exe {options ""} {expected ""} {sort_args ""} } {
         set raw    "$exe.raw.out"
         set output "$exe.out"
 
-        set here [absolute $srcdir]
+        set here [test_dir]
 
-        set sim_execN [file join $here $subdir $exe]
+        set sim_execN [file join [test_dir] $exe]
         set sim_exec [make_syscexe_name $sim_execN]
 
-        cd [file join $here $subdir]
+        cd $here
         set status [exec_with_log_and_return "run_systemc_executable" "$sim_exec $options >& $raw" lasterr 2]
         cd $here
 
@@ -1530,10 +1550,10 @@ proc sim_final_state { sim cycles } {
     if { $ctest == 1 } {
       set output "$sim.final-state"
 
-      set here [absolute $srcdir]
-      cd [file join $here $subdir]
+      set here [test_dir]
+      cd $here
 
-      set sim_execN [file join $here $subdir $sim]
+      set sim_execN [file join [test_dir] $sim]
       set sim_exec [make_cexe_name $sim_execN]
       set options "-m $cycles -s"
 
@@ -1560,10 +1580,10 @@ proc sim_output_int { sim  {options ""} } {
 
       set output "$sim.out"
 
-      set here [absolute $srcdir]
-      cd [file join $here $subdir]
+      set here [test_dir]
+      cd $here
 
-      set sim_execN [file join $here $subdir $sim]
+      set sim_execN [file join [test_dir] $sim]
       set sim_exec [make_cexe_name $sim_execN ]
 #     set options ""
 
@@ -1678,7 +1698,7 @@ proc check_intermediate_files { source xfail {options ""} {modules ""} } {
     if {$xfail != 1} {
         global srcdir
         global subdir
-        set test_dir [file join [absolute $srcdir] $subdir]
+        set test_dir [test_dir]
         foreach module $modules {
             if {$module == ""} { continue }
             if {$bdir != ""} {
@@ -2270,7 +2290,7 @@ proc files_exist { filenames } {
 
     set failedfile ""
     foreach filename $filenames {
-        set fullname [file join $srcdir $subdir $filename ]
+        set fullname [file join [test_dir] $filename ]
         if {![file exists $fullname] || ![file isfile $fullname]} {
             set failedfile $filename
             break
@@ -2298,8 +2318,8 @@ proc compare_file { filename {expected ""} {stat "compare_file"}} {
 
     incr_stat $stat
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     if {[string compare $expected ""] == 0} {
         set expected "$filename.expected"
@@ -2327,8 +2347,8 @@ proc compare_file_list { filename expected_list {stat "compare_file_list"}} {
 
     incr_stat $stat
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set status 1
     set n 0
@@ -2438,8 +2458,8 @@ proc compare_file_diff { generated_filename master_filename {patch_file ""} {sta
     verbose "Executing: cp $master_filename $patched_file" 2
     copy $master_filename $patched_file
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set cmd "patch $patched_file < $patch_file"
     verbose "Executing: $cmd" 2
@@ -2464,8 +2484,8 @@ proc compare_vcd_file { filename {expected ""} } {
 
     incr_stat "compare_vcd_file"
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     if {[string compare $expected ""] == 0} {
         set expected "$filename.expected"
@@ -2500,7 +2520,7 @@ proc find_n_strings { filename string expcount } {
 
     incr_stat "find_n_strings"
 
-    set afile [file join $srcdir $subdir $filename ]
+    set afile [file join [test_dir] $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2527,7 +2547,7 @@ proc string_occurs { filename string } {
 
     incr_stat "string_occurs"
 
-    set afile [file join $srcdir $subdir $filename ]
+    set afile [file join [test_dir] $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2554,7 +2574,7 @@ proc string_does_not_occur { filename string } {
 
     incr_stat "string_does_not_occur"
 
-    set afile [file join $srcdir $subdir $filename ]
+    set afile [file join [test_dir] $filename ]
 
     set cmd {grep -c -F "$string" $afile}
     verbose -log [concat "Executing:" $cmd] 2
@@ -2615,7 +2635,7 @@ proc find_regexp_int { filename string exact_count {expfind 1} {expbug 0} {bug "
 
     incr_stat "find_regexp"
 
-    set filename [file join $srcdir $subdir $filename ]
+    set filename [file join [test_dir] $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing find_regexp -- could not open `$filename'"
@@ -2673,7 +2693,7 @@ proc regexp_match { filename str } {
 
     incr_stat "regexp_match"
 
-    set filename [file join $srcdir $subdir $filename ]
+    set filename [file join [test_dir] $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing regexp_match -- could not open `$filename'"
@@ -3102,8 +3122,8 @@ proc showrules { topmod vcdin vcdout {options ""}} {
 
     bsc_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_showrules_output_name $vcdin]
     set cmd "$showrules $options $topmod $vcdin -o $vcdout >& $output"
@@ -3325,7 +3345,7 @@ proc find_n_emsg { filename errkind tag expcount } {
 
     incr_stat "find_n_emsg"
 
-    set filename [file join $srcdir $subdir $filename ]
+    set filename [file join [test_dir] $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing find_n_emsg -- could not open `$filename'"
@@ -3381,7 +3401,7 @@ proc no_warnings { filename } {
 
     incr_stat "no_warnings"
 
-    set filename [file join $srcdir $subdir $filename ]
+    set filename [file join [test_dir] $filename ]
     set status [catch {open $filename r} filestream]
     if { $status != 0 } {
         fail "Error executing no_warnings -- could not open `$filename'"
@@ -3428,8 +3448,8 @@ proc make_ignore { target {make_opt "" }  { outfile "nulloutfile" } } {
     global srcdir
     global subdir
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set status [exec_with_log "make_ignore" "make $make_opt $target >& $outfile" 2]
 
@@ -3441,8 +3461,8 @@ proc make_pass { target {make_opt "" }  { outfile "make.log" } }  {
     global srcdir
     global subdir
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     #pass -j1 to avoid weird behavior when running in parallel -- it is
     #probably a bug in make or the linux kernel
@@ -3467,8 +3487,8 @@ proc make_pass { target {make_opt "" }  { outfile "make.log" } }  {
 proc strip_dump_wrapper { filename } {
     global srcdir
     global subdir
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set f [open $filename r]
     set content [read $f]
