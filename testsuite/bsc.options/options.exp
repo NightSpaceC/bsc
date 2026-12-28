@@ -12,7 +12,7 @@ set here [file join [absolute $srcdir] $subdir]
 #
 
 # XXX m4_process can't take multiple options
-m4_process "-DBLUESPECDIR=[get_default_bsdir]" \
+m4_process "-DBLUESPECDIR=$bsdir" \
     bsc.help.out.expected  bsc.help.out.expected.post-m4
 
 m4_process "-DBLUESPECDIR=$bsdir" bsc.print-flags.out.expected bsc.print-flags.out.expected.post-m4
