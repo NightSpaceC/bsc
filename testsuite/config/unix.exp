@@ -2393,9 +2393,24 @@ proc compare_file_core { filename expected output } {
     set cmp_file $filename
     if { [string match *mingw* $target_triplet] } {
         set norm_file "$filename.normalized"
-        sed $filename $norm_file "s/\\.cexe\\.dll/.cexe.so/g"
-        sed $norm_file "$norm_file.2" "s/bsc\\.exe/bsc/g"
-        file rename -force "$norm_file.2" "$norm_file"
+        # Normalize the actual output to the spellings used in the
+        # expected files: the simulation shared library is named
+        # "<sim>.cexe.dll" and the compiler is invoked as "bsc.exe" on
+        # Windows, and the help message prints the import path with the
+        # platform search path separator (';').  Done in Tcl rather
+        # than with sed: sed expressions are re-evaluated as Tcl
+        # scripts and shell words, and the separator rewrite contains
+        # spaces and semicolons.
+        set fh [open $filename r]
+        fconfigure $fh -translation lf
+        set data [read $fh]
+        close $fh
+        set data [string map {".cexe.dll" ".cexe.so" "bsc.exe" "bsc"} $data]
+        regsub -all {import path: ([^\r\n]*);\r?} $data {import path: \1:} data
+        set fh [open $norm_file w]
+        fconfigure $fh -translation lf
+        puts -nonewline $fh $data
+        close $fh
         set cmp_file $norm_file
     }
 
