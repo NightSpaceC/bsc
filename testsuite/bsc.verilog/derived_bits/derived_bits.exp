@@ -58,6 +58,8 @@ compare_verilog mkEnumType3Test.v
 # union tag is present (and the associated values are valid).
 # The generated expressions for the value ports should reduce to just wires.
 
+if { $vtest == 1 } {
+
 compile_verilog_pass Decoder.bs "" "-opt-undetermined-vals -unspecified-to x"
 
 # If mkDecoder.v does not simplify correctly, conditionals and/or Xs
@@ -67,13 +69,23 @@ string_does_not_occur mkDecoder.v "unspecified value"
 string_does_not_occur mkDecoder.v "\?"
 string_does_not_occur mkDecoder.v "case"
 
+}
+
+if { $vtest == 1 } {
+
 compile_verilog_pass TestNoopCase.bs "" "-opt-undetermined-vals"
 find_n_strings mkTestNoopCase.v "case" 0
 find_regexp mkTestNoopCase.v {assign _read = r ;}
 find_regexp mkTestNoopCase.v {assign r\$D_IN = _write_1 ;}
 
+}
+
+if { $vtest == 1 } {
+
 compile_verilog_pass TestNoopTernary.bs "" "-opt-undetermined-vals"
 find_n_strings mkTestNoopTernary.v "?" 0
 find_regexp mkTestNoopTernary.v {assign _read = r ;}
 find_regexp mkTestNoopTernary.v {assign r\$D_IN = _write_1 ;}
+
+}
 
