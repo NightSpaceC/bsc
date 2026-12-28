@@ -3,4 +3,8 @@
 
 compile_verilog_pass TestSShow.bs sysTestSShow
 
+# the .out file is produced by the show library during elaboration,
+# so there is nothing to compare when the Verilog tests are disabled
+if { $vtest == 1 } {
 compare_file sysTestSShow.out
+}
