@@ -112,7 +112,12 @@ usage :: String -> String
 usage prog =
   let mkUsage (cl,desc) =
           let lcol = "  " ++ prog ++ " " ++ cl
-          in (take 41 (lcol ++ (repeat ' '))) ++ "  " ++ desc ++ "\n"
+              -- 41 is the column width with the "bsc" spelling of the
+              -- program name; don't truncate if the name is longer
+              -- (e.g. "bsc.exe"), or the suffix of the last entry is
+              -- cut off in the usage message.
+              w = max 41 (length lcol)
+          in (take w (lcol ++ (repeat ' '))) ++ "  " ++ desc ++ "\n"
   in "Usage:\n" ++ concatMap mkUsage examples
   where examples =
             [ ("-help","to get help")
