@@ -1,5 +1,8 @@
 
-set here [file join [absolute $srcdir] $subdir]
+# Use the native path form: bsc prints the file positions in \`line
+# directives with the native (drive-letter) form on Windows, and the
+# filter below replaces this prefix with HERE.
+set here [native_path [file join [absolute $srcdir] $subdir]]
 
 set bre_options "s+$here+HERE+g"
 
