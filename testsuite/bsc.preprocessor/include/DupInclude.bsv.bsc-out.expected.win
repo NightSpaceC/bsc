@@ -1,0 +1,9 @@
+checking package dependencies
+Warning: "DupInclude.bsv", line 1, column 1: (S0089)
+  Multiple copies of a file were found in the path. Using:
+    libdir1/DupInclude.defines
+  Ignoring:
+    ./DupInclude.defines
+    libdir2/DupInclude.defines
+compiling DupInclude.bsv
+All packages are up to date.

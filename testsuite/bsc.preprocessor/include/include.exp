@@ -45,7 +45,15 @@ compile_pass DupInclude.bsv {-p libdir1:+:libdir2}
 
 # Check that we get warnings (S0088, S0089)
 # XXX The depend stage also runs cpp, so we get twice the messages
-compare_file DupInclude.bsv.bsc-out
+# On Windows, chmod {u-r} has no effect (permissions are enforced
+# through NTFS ACLs, not Unix mode bits), so the copy in libdir1
+# remains readable: there is no S0088, and the S0089 warning reports
+# libdir1's copy as the one being used.
+if { [string match *mingw* $target_triplet] } {
+    compare_file DupInclude.bsv.bsc-out DupInclude.bsv.bsc-out.expected.win
+} else {
+    compare_file DupInclude.bsv.bsc-out
+}
 
 # ----------
 # Tests for GitHub issue #584
