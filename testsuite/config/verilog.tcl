@@ -50,8 +50,8 @@ proc bsc_link_verilog { objects toplevel { options "" } } {
     global verilog_compiler
     global vcomp_flags
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set output [make_bsc_vcomp_output_name $toplevel]
     set vexename [make_vexe_name $toplevel]
     set link_options "-verilog -vsim $verilog_compiler -e $toplevel -o $vexename $vcomp_flags"
@@ -88,8 +88,8 @@ proc link_verilog_no_main { objects toplevel { options "" } } {
     global verilog_compiler
     global vcomp_flags
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
     set output [make_bsc_vcomp_output_name $toplevel]
     set vexename [make_vexe_name $toplevel]
@@ -194,10 +194,10 @@ proc sim_verilog_int { sim {options ""} {vcd 0} } {
 
     set output "$sim.out"
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
 
-    set sim_execN [file join $here $subdir $sim]
+    set sim_execN [file join $here $sim]
     set sim_exec [make_vexe_name $sim_execN]
     if { $vcd == 0 } {
         set sim_name sim_verilog

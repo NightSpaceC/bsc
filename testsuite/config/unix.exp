@@ -74,17 +74,25 @@ proc absolute {fpath} {
 # is relative to.
 set test_dir_root [file normalize [pwd]]
 
-# Return the directory of the test currently being run.  DejaGnu >= 1.6.3
-# changes into this directory before sourcing each .exp, while older
-# versions leave the invocation directory unchanged; the procs in this
-# file used to resolve $srcdir (".") at call time, which breaks under
-# the former (e.g. .../bsv/bsv).  The test directory is always the
-# invocation directory joined with $subdir, so compute it from the
-# snapshot instead.
+# Return the directory of the test currently being run.  DejaGnu sets
+# $testdir to the directory of each .exp right before sourcing it, and
+# it does not depend on the current working directory -- which the procs
+# below do change (cd $here) and never restore.  Computing the directory
+# from $subdir instead (whether via the invocation-directory snapshot or
+# via $srcdir) goes wrong in a full recursive run: DejaGnu >= 1.6.3
+# recomputes $subdir as relative_filename $srcdir ... before every test
+# file, and $srcdir (".") resolves to the drifted working directory left
+# behind by the previous test, so $subdir loses or gains path components
+# (e.g. "bounds/select" without its parent).  Fall back to the
+# invocation-directory snapshot only if $testdir is somehow unset.
 
 proc test_dir {} {
-    global subdir
+    global testdir
     global test_dir_root
+    global subdir
+    if { [info exists testdir] && $testdir ne "" } {
+        return [file normalize $testdir]
+    }
     return [file join $test_dir_root $subdir]
 }
 

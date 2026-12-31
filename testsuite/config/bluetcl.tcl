@@ -38,8 +38,8 @@ proc bluetcl_exec { cmdline outname } {
 
     bluetcl_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set output [make_bluetcl_output_name $outname]
     set cmd "$bluetcl $cmdline >& $output"
     verbose "Executing: $cmd" 4
@@ -98,8 +98,8 @@ proc run_bluetcl_bsv { source } {
 
     bluetcl_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set output [make_bluetcl_bsv_output_name $source]
     set cmd "$bluetcl $source >& $output"
     verbose "Executing: $cmd" 4
@@ -115,8 +115,8 @@ proc run_bluetcl_bh { source } {
 
     bluetcl_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     set output [make_bluetcl_bh_output_name $source]
     # The source file has to be the first argument for the
     # Tcl interpreter to pick it up.
@@ -246,8 +246,8 @@ proc bluetcl_opt_run { source {options {}} {outfile {""}} } {
 
     bluetcl_initialize
 
-    set here [absolute $srcdir]
-    cd [file join $here $subdir]
+    set here [test_dir]
+    cd $here
     if { $outfile == "" } {
         set output [make_bluetcl_output_name $source]
     } else {
