@@ -2054,7 +2054,13 @@ vSimLink errh flags toplevel prefix vfiles ofiles = do
                 veriFiles bsdir ++
                 (map vfnString vfiles) ++
                 ofiles)
+#ifndef mingw32_HOST_OS
         cmd = unwords (build_script : args)
+#else
+        -- the sim scripts are "#!/bin/sh" scripts; Windows cannot exec
+        -- them directly, so hand them to sh (from the MSYS2 installation)
+        cmd = unwords ("sh" : build_script : args)
+#endif
     when (verbose flags) $ putStrLnF ("exec: " ++ cmd)
     rc <- system cmd
     case rc of
@@ -2114,7 +2120,14 @@ findAllAvailableSims flags =
 -- XXX: once everyone is using GHC >= 6.10.
 checkSimScript :: String -> String -> IO (Bool,String)
 checkSimScript dir script =
-    do (hin, hout, _, pid) <- runInteractiveProcess (dir ++ "/" ++ script) ["detect"] Nothing Nothing
+    do
+#ifndef mingw32_HOST_OS
+       (hin, hout, _, pid) <- runInteractiveProcess (dir ++ "/" ++ script) ["detect"] Nothing Nothing
+#else
+       -- the script is a "#!/bin/sh" script; Windows cannot exec it
+       -- directly, so hand it to sh (from the MSYS2 installation)
+       (hin, hout, _, pid) <- runInteractiveProcess "sh" [dir ++ "/" ++ script, "detect"] Nothing Nothing
+#endif
        outMVar <- newEmptyMVar
        out <- hGetContents hout
        _ <- forkIO $ CE.evaluate (length out) >> putMVar outMVar ()
