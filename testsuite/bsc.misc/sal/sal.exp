@@ -5,7 +5,7 @@ set opts {-ddumpSAL=CTX_%m.sal}
 
 # This uses the same input files for testing the Lambda Calculus dump
 #
-set saldir [file join [absolute $srcdir] $subdir]
+set saldir [test_dir]
 set lcdir [file join $saldir ../lambda_calculus]
 
 # -----

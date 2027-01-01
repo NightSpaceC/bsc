@@ -1,18 +1,14 @@
 # rename because tcl scoping is sucky
 proc mesa_cleanup {} {
 
-  # evil subdirectory jumping around
-  global srcdir
-  global subdir
+  set here [test_dir]
 
-  set here [absolute $srcdir]
-  
-  erase sysTestMesa.c.out 
+  erase sysTestMesa.c.out
   erase sysTestMesa.c.vcd
   erase sysTestMesa.v.out
   erase sysTestMesa.v.vcd
 
-  cd [file join $here $subdir]
+  cd $here
   set files [glob -nocomplain *.bi *.bo *.ba *.o *.v]
   cd $here 
 

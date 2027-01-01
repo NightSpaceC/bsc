@@ -507,14 +507,15 @@ proc get_bsdir {} {
     global BSDIR
     global env
 
+    global test_dir_root
     if [info exists BSDIR] then {
-        set bsdir [absolute [file join $srcdir $BSDIR]]
+        set bsdir [file normalize [file join $test_dir_root $BSDIR]]
         verbose -log "Using Prelude from `$bsdir.'" 2
     } elseif [info exists env(BSDIR)] then {
-        set bsdir [absolute [file join $srcdir $env(BSDIR)]]
+        set bsdir [file normalize [file join $test_dir_root $env(BSDIR)]]
         verbose -log "Using Prelude from `$bsdir.'" 2
     } elseif [info exists env(BLUESPECDIR)] then {
-        set bsdir [absolute [file join $srcdir $env(BLUESPECDIR)]]
+        set bsdir [file normalize [file join $test_dir_root $env(BLUESPECDIR)]]
         verbose -log "Using Prelude from `$bsdir.'" 2
     } else {
         warning "No Prelude found."

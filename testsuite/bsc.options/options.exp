@@ -2,7 +2,7 @@
 # This file contains tests for bsc command-line options
 #
 
-set here [file join [absolute $srcdir] $subdir]
+set here [test_dir]
 
 ###########
 #
@@ -205,7 +205,7 @@ files_exist {vfiles/vpi_wrapper_my_time.o vpi_startup_array.o}
 
 mkdir incfiles
 touch {incfiles/defs.incl}
-set incdir [file join [file join [absolute $srcdir] $subdir] "incfiles"]
+set incdir [file join [test_dir] "incfiles"]
 compile_pass IncludeTest.bsv "-p +:$incdir"
 
 

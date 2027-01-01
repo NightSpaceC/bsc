@@ -16,13 +16,12 @@ foreach bsv $bsvfiles {
     regsub {\.bsv$} $bsv {} package
 
     # figure out where we are
-    global srcdir subdir
-    set here [absolute $srcdir]
-    set renameFile [file join $here $subdir "$package.rename.tcl"]
-    set wrapper    [file join $here $subdir "mk$package.wrapper.got.v"]
-    set include    [file join $here $subdir "mk$package.includes.got.vh"]
-    set wrapperExp [file join $here $subdir "$package.wrapper.exp.v"]
-    set includeExp [file join $here $subdir "$package.includes.exp.vh"]
+    set here [test_dir]
+    set renameFile [file join $here "$package.rename.tcl"]
+    set wrapper    [file join $here "mk$package.wrapper.got.v"]
+    set include    [file join $here "mk$package.includes.got.vh"]
+    set wrapperExp [file join $here "$package.wrapper.exp.v"]
+    set includeExp [file join $here "$package.includes.exp.vh"]
 
     if [file exists $renameFile] {
         # rename file renames the pins of the output verilog (yehaw!)

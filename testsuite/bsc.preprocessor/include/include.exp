@@ -14,7 +14,7 @@ compile_verilog_pass IncludeSubdir.bsv
 compare_file [make_bsc_vcomp_output_name IncludeSubdir.bsv]
 
 # Test that absolute paths are accepted
-set curdir [file join [absolute $srcdir] $subdir]
+set curdir [test_dir]
 m4_process "-DCURDIR=$curdir" IncludeAbsolute.bsv.pre-m4 IncludeAbsolute.bsv
 compile_verilog_pass IncludeAbsolute.bsv
 set outname [make_bsc_vcomp_output_name IncludeAbsolute.bsv]
