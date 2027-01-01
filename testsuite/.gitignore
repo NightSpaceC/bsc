@@ -54,14 +54,20 @@ module_*.cxx
 *.filtered
 *.filtered.normalized
 *.sorted
+*.sorted.normalized
 *.post-m4
 *.sched
+*.sched.normalized
 *.log
+*.log.normalized
 
 # BSC stage dumps
 *.atsexpand
+*.atsexpand.normalized
 *.expandif
+*.expandif.normalized
 *.dump
+*.dump.normalized
 
 # Versions of output files generated with specific flags
 *.no-inline-inout
