@@ -157,20 +157,14 @@ compare_file DupTop.bsv.bsc-out
 # Bug 1650: Test when an errant object file exists for a source file
 
 proc make_lib { dir } {
-    global subdir
-
     mkdir $dir
     copy DupObj.bsv $dir
 
     # perform the following operations from inside the dir
-    set prev_subdir $subdir
-    set subdir [file join $subdir $dir]
-
-    compile_pass DupObj.bsv
-    erase DupObj.bsv
-
-    # Now back to the current directory
-    set subdir $prev_subdir
+    with_dir $dir {
+        compile_pass DupObj.bsv
+        erase DupObj.bsv
+    }
 }
 
 # Make the .bo files

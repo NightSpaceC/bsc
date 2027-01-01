@@ -12,15 +12,11 @@ copy CircPkg-lib.bsv libdir/CircPkg.bsv
 copy CircTop-lib.bsv libdir/CircTop.bsv
 
 # perform the following operations from inside "libdir"
-set prev_subdir $subdir
-set subdir [file join $subdir libdir]
-
-compile_pass CircTop.bsv
-erase CircTop.bsv
-erase CircPkg.bsv
-
-# Now back to the current directory
-set subdir $prev_subdir
+with_dir libdir {
+    compile_pass CircTop.bsv
+    erase CircTop.bsv
+    erase CircPkg.bsv
+}
 
 # Now try compiling a package with the same name
 copy CircPkg-local.bsv CircPkg.bsv
@@ -35,20 +31,14 @@ compare_file CircPkg.bsv.bsc-out
 # Bug 1595: Multiple copies of .bo file found in the path
 
 proc make_lib { dir } {
-    global subdir
-
     mkdir $dir
     copy DupPkg.bsv $dir
 
     # perform the following operations from inside the dir
-    set prev_subdir $subdir
-    set subdir [file join $subdir $dir]
-
-    compile_pass DupPkg.bsv
-    erase DupPkg.bsv
-
-    # Now back to the current directory
-    set subdir $prev_subdir
+    with_dir $dir {
+        compile_pass DupPkg.bsv
+        erase DupPkg.bsv
+    }
 }
 
 # Make two copies of the package

@@ -86,10 +86,31 @@ set test_dir_root [file normalize [pwd]]
 # (e.g. "bounds/select" without its parent).  Fall back to the
 # invocation-directory snapshot only if $testdir is somehow unset.
 
+# Some tests run a sequence of test operations inside a subdirectory
+# of the test directory (e.g. building library .bo files in a subdir
+# before compiling against it).  These should use with_dir, which
+# redirects test_dir for the duration of its body.  (They used to
+# patch the global $subdir, back when test_dir was computed from
+# $subdir; test_dir is now anchored to DejaGnu's $testdir.)
+
+proc with_dir { dir body } {
+    global test_dir_override
+    set prev [expr { [info exists test_dir_override] ? $test_dir_override : "" }]
+    set test_dir_override $dir
+    set code [catch { uplevel 1 $body } res]
+    set test_dir_override $prev
+    if { $code == 1 } { error $res $::errorInfo $::errorCode }
+    return $res
+}
+
 proc test_dir {} {
     global testdir
     global test_dir_root
     global subdir
+    global test_dir_override
+    if { [info exists test_dir_override] && $test_dir_override ne "" } {
+        return [file normalize [file join $testdir $test_dir_override]]
+    }
     if { [info exists testdir] && $testdir ne "" } {
         return [file normalize $testdir]
     }
