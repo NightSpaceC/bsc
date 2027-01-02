@@ -128,6 +128,8 @@ instance ToString Char where
             n > 0x10FFFF -> internalError ("quoting a character value " ++ show n)
         _ | n < 0x20 || (n >= 0x7F && n < 0x100) ->
             [ '\\', intToDigit highest, intToDigit middle, intToDigit lowest ]
+        -- printable ASCII prints as itself
+        _ | n < 0x100 -> [a]
         -- Chars above 0xFF cannot originate from BSV byte strings; treat
         -- them as Unicode and emit their UTF-8 bytes as octal escapes so
         -- the generated source stays ASCII.
