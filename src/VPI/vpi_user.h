@@ -40,8 +40,11 @@ typedef unsigned char   PLI_UBYTE8;
 
 /* Use to export a symbol */
 #if WIN32
+/* On PE targets the VPI implementation is statically linked from
+   libvpi.a into the module (the MSYS2 Icarus Verilog package ships no
+   shared VPI library), so there is nothing to dllimport. */
 #ifndef PLI_DLLISPEC
-#define PLI_DLLISPEC __declspec(dllimport)
+#define PLI_DLLISPEC
 #define VPI_USER_DEFINED_DLLISPEC 1
 #endif
 #else

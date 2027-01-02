@@ -15,6 +15,7 @@ usage()
     echo "   tclinc"
     echo "   tcllibs"
     echo "   c++_shared_flags"
+    echo "   c++_vpi_link_flags"
 }
 
 if [ $# -ne 1 ] ; then
@@ -72,6 +73,66 @@ if [ "$1" = "c++_shared_flags" ] ; then
     else
 	echo "-shared"
     fi
+    exit 0
+fi
+
+## =========================
+## C++ LINK FLAGS FOR VPI MODULES
+##
+## On PE/COFF targets a DLL cannot carry undefined symbols, and the
+## Icarus Verilog package for MSYS2 ships the VPI implementation as a
+## static library, so VPI modules must link libvpi statically. On ELF
+## and Mach-O the simulator process provides the VPI symbols at load
+## time, so nothing is added.
+
+if [ "$1" = "c++_vpi_link_flags" ] ; then
+    case "${OSTYPE}" in
+	Cygwin)
+	    # --export-all-symbols: vvp hands its callback table to the
+	    # module by calling the vpip_set_callback() that the statically
+	    # linked libvpi contributes; it must be exported from the DLL.
+	    # --whole-archive: /INCLUDE:sym force-loads an unreferenced
+	    # archive member, but once a PE shared image joins the link,
+	    # ld.lld stops honoring /INCLUDE for archive members, so pull
+	    # libvpi in wholesale instead (it is a small library).
+	    # Everything here must be a plain static archive: linking
+	    # against bdpi.dll (or any PE image whose exports include
+	    # vpi_*) would create DLL imports that collide with the
+	    # module's own static libvpi copies -- and lld fatals with
+	    # "import symbol was replaced" if --allow-multiple-definition
+	    # lets a defined symbol override an import slot. Even if that
+	    # were allowed, the DLL's libvpi copy is dead weight: only the
+	    # module's own copy gets initialized (vvp calls the module's
+	    # exported vpip_set_callback with its routine table).
+	    # -l: picks the exact static archive; a bare -lbdpi would
+	    # prefer bdpi.dll from the same directory.
+	    echo "-Wl,--export-all-symbols -Wl,--whole-archive -lvpi -l:libbdpi.a -Wl,--no-whole-archive"
+	    ;;
+	*)
+	    echo ""
+	    ;;
+    esac
+    exit 0
+fi
+
+## BDPI LINK FLAG FOR VPI MODULES
+##
+## On ELF/Mach-O the directc module links the BDPI helpers from the
+## shared libbdpi (undefined symbols allowed in a shared image). On PE
+## the BDPI helpers are pulled in statically by c++_vpi_link_flags
+## (libbdpi.a), so nothing extra is needed -- and -lbdpi must NOT be
+## used, as it would resolve to bdpi.dll and drag its vpi_* exports
+## into the link (see above).
+
+if [ "$1" = "c++_bdpi_link_flags" ] ; then
+    case "${OSTYPE}" in
+	Cygwin)
+	    echo ""
+	    ;;
+	*)
+	    echo "-lbdpi"
+	    ;;
+    esac
     exit 0
 fi
 

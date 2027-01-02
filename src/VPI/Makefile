@@ -47,9 +47,18 @@ else ifeq ($(OSTYPE), Cygwin)
 # implementations statically from Icarus Verilog's libvpi (the
 # simulator provides them at load time on ELF).
 LIBBDPI=bdpi.dll
-LDFLAGS = -shared $(VPI_LIBFLAGS)
+# PE DLLs only export explicitly dllexport'ed symbols; export everything
+# (nothing links against this DLL anymore, but keep it useful as a
+# standalone BDPI library).
+LDFLAGS = -shared -Wl,--export-all-symbols $(VPI_LIBFLAGS)
 # libvpi ships with the simulator (MSYS2: mingw-w64-*-iverilog)
 VPI_LIBFLAGS = -lvpi
+# The directc_*.dll must NOT link against bdpi.dll: the DLL's export
+# table carries vpi_*/vpip_* from its own static libvpi copy, and those
+# imports would collide with the module's own static libvpi (which is
+# the copy that vvp initializes via vpip_set_callback). Provide a plain
+# static archive instead.
+LIBBDPI_STATIC=libbdpi.a
 else
 LIBBDPI=libbdpi.so
 LDFLAGS = -shared -Wl,-soname,$(LIBBDPI)
@@ -69,6 +78,9 @@ vpath %.c ../
 
 $(LIBBDPI): libbdpi.o
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+$(LIBBDPI_STATIC): libbdpi.o
+	$(AR) cr $@ $<
 
 # Static check of the header files before releasing them.
 # The output goes to the null device; on Windows, the native CC cannot
@@ -90,11 +102,16 @@ test-headers:
 # simulator loads the directc_*.dll (which imports bdpi.dll), Windows
 # resolves the dependent DLL from PATH, not from -L directories. The
 # testsuite (and typical setups) put inst/bin on PATH.
+ifeq ($(OSTYPE), Cygwin)
+INSTALL_TARGETS = $(HEADERS) $(LIBBDPI) $(LIBBDPI_STATIC)
+else
+INSTALL_TARGETS = $(HEADERS) $(LIBBDPI)
+endif
+
 .PHONY: install
-install: $(HEADERS) $(LIBBDPI) test-headers
+install: $(INSTALL_TARGETS) test-headers
 	$(INSTALL) -m 755 -d $(INSTALLDIR)
-	$(INSTALL) -m 644 $(HEADERS) $(INSTALLDIR)
-	$(INSTALL) -m 644 $(LIBBDPI) $(INSTALLDIR)
+	$(INSTALL) -m 644 $(INSTALL_TARGETS) $(INSTALLDIR)
 ifeq ($(OSTYPE), Cygwin)
 	$(INSTALL) -m 755 -d $(PREFIX)/bin
 	$(INSTALL) -m 644 $(LIBBDPI) $(PREFIX)/bin
@@ -103,7 +120,7 @@ endif
 .PHONY: clean
 clean:
 	$(RM) test_hdr.c
-	$(RM) *.o *.d $(LIBBDPI)
+	$(RM) *.o *.d $(LIBBDPI) $(LIBBDPI_STATIC)
 
 .PHONY: full_clean
 full_clean: clean

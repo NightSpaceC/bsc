@@ -166,13 +166,15 @@ if [ -n "$BSC_VPI_FILES" ]; then
   fi
   LDFLAGS="$LDFLAGS $BSC_LDFLAGS"
   SHARED=`$BLUESPECDIR/exec/platform.sh c++_shared_flags`
+  VPI_STATIC=`$BLUESPECDIR/exec/platform.sh c++_vpi_link_flags`
+  BDPI_LIB=`$BLUESPECDIR/exec/platform.sh c++_bdpi_link_flags`
   if [ "$VERBOSE" = "yes" ]; then
-      echo "exec: $CXX -v $LDFLAGS $SHARED -o directc_$BSC_TOPLEVEL_MODULE.so -Wl,-rpath,$BLUESPECDIR/VPI -L$BLUESPECDIR/VPI $BSC_VPI_FILES -lbdpi $BSC_C_LIB_PATH $BSC_C_LIBS $BSC_CLINK_OPTS"
+      echo "exec: $CXX -v $LDFLAGS $SHARED -o directc_$BSC_TOPLEVEL_MODULE.so -Wl,-rpath,$BLUESPECDIR/VPI -L$BLUESPECDIR/VPI $BSC_VPI_FILES $BDPI_LIB $BSC_C_LIB_PATH $BSC_C_LIBS $BSC_CLINK_OPTS"
       CXX_VERBOSE="-v"
   else
       CXX_VERBOSE=""
   fi
-  $CXX $CXX_VERBOSE $LDFLAGS $SHARED -o directc_$BSC_TOPLEVEL_MODULE.so -Wl,-rpath,$BLUESPECDIR/VPI -L$BLUESPECDIR/VPI $BSC_VPI_FILES -lbdpi $BSC_C_LIB_PATH $BSC_C_LIBS $BSC_CLINK_OPTS \
+  $CXX $CXX_VERBOSE $LDFLAGS $SHARED -o directc_$BSC_TOPLEVEL_MODULE.so -Wl,-rpath,$BLUESPECDIR/VPI -L$BLUESPECDIR/VPI $BSC_VPI_FILES $BDPI_LIB $VPI_STATIC $BSC_C_LIB_PATH $BSC_C_LIBS $BSC_CLINK_OPTS \
     || { echo "ERROR: linking VPI module failed" >&2; exit 1; }
   if [ "$CREATESFT" = "yes" ]; then
     if [ -n "$BSC_VPI_CFILES" ]; then
