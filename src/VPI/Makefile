@@ -46,7 +46,7 @@ else ifeq ($(OSTYPE), Cygwin)
 # allow a shared library to carry undefined symbols, so link the VPI
 # implementations statically from Icarus Verilog's libvpi (the
 # simulator provides them at load time on ELF).
-LIBBDPI=libbdpi.so
+LIBBDPI=bdpi.dll
 LDFLAGS = -shared $(VPI_LIBFLAGS)
 # libvpi ships with the simulator (MSYS2: mingw-w64-*-iverilog)
 VPI_LIBFLAGS = -lvpi
@@ -86,11 +86,19 @@ test-headers:
 	done
 	$(CC) -c -o $(DEVNULL) test_hdr.c
 
+# On PE targets, install a copy of the DLL into inst/bin: when the
+# simulator loads the directc_*.dll (which imports bdpi.dll), Windows
+# resolves the dependent DLL from PATH, not from -L directories. The
+# testsuite (and typical setups) put inst/bin on PATH.
 .PHONY: install
 install: $(HEADERS) $(LIBBDPI) test-headers
 	$(INSTALL) -m 755 -d $(INSTALLDIR)
 	$(INSTALL) -m 644 $(HEADERS) $(INSTALLDIR)
 	$(INSTALL) -m 644 $(LIBBDPI) $(INSTALLDIR)
+ifeq ($(OSTYPE), Cygwin)
+	$(INSTALL) -m 755 -d $(PREFIX)/bin
+	$(INSTALL) -m 644 $(LIBBDPI) $(PREFIX)/bin
+endif
 
 .PHONY: clean
 clean:
