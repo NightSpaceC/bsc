@@ -108,11 +108,18 @@ proc test_dir {} {
     global test_dir_root
     global subdir
     global test_dir_override
+    # DejaGnu >= 1.6.3 sets $testdir to the *relative* dirname of the
+    # .exp file (e.g. "./battery") without cd-ing anywhere. Resolving
+    # it against the current working directory is wrong as soon as one
+    # test action leaves the cwd somewhere else (our `copy' doesn't cd
+    # back), and every subsequent test_dir call then drifts one level
+    # deeper. Anchor everything to the invocation-directory snapshot
+    # instead, so the result is absolute and stable across calls.
     if { [info exists test_dir_override] && $test_dir_override ne "" } {
-        return [file normalize [file join $testdir $test_dir_override]]
+        return [file normalize [file join $test_dir_root $testdir $test_dir_override]]
     }
     if { [info exists testdir] && $testdir ne "" } {
-        return [file normalize $testdir]
+        return [file normalize [file join $test_dir_root $testdir]]
     }
     return [file join $test_dir_root $subdir]
 }
